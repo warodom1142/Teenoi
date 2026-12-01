@@ -51,17 +51,50 @@ function ensureLog_(ss) {
 }
 
 // หน้าเว็บเรียกอ่านสต็อกปัจจุบัน / ประวัติการตัด
+// แคชฝั่งเซิร์ฟเวอร์ (CacheService): ทุกการเขียนข้อมูลจะเปลี่ยนเลขเวอร์ชัน ทำให้แคชเดิมไม่ถูกใช้อีก
+const CACHE_TTL_ = 21600;      // สูงสุดของ CacheService (6 ชม.)
+const CACHE_CHUNK_ = 30000;    // ตัวอักษร (ภาษาไทย 1 ตัว ~3 ไบต์ ต้องไม่เกินลิมิต 100KB ต่อค่า)
+function cacheVer_() {
+  const c = CacheService.getScriptCache();
+  let v = c.get('ver');
+  if (!v) { v = String(Date.now()); c.put('ver', v, CACHE_TTL_); }
+  return v;
+}
+function bumpVer_() { CacheService.getScriptCache().put('ver', String(Date.now()), CACHE_TTL_); }
+function cachedJson_(name, fn) {
+  const c = CacheService.getScriptCache();
+  const k = name + '_' + cacheVer_();
+  const n = Number(c.get(k + '_n') || 0);
+  if (n > 0) {
+    const keys = []; for (let i = 0; i < n; i++) keys.push(k + '_' + i);
+    const got = c.getAll(keys);
+    if (keys.every(x => got[x] !== undefined && got[x] !== null)) {
+      try { return JSON.parse(keys.map(x => got[x]).join('')); } catch (e) {}
+    }
+  }
+  const data = fn();
+  const str = JSON.stringify(data);
+  const parts = Math.max(1, Math.ceil(str.length / CACHE_CHUNK_));
+  const obj = {};
+  for (let i = 0; i < parts; i++) obj[k + '_' + i] = str.substr(i * CACHE_CHUNK_, CACHE_CHUNK_);
+  obj[k + '_n'] = String(parts);
+  try { c.putAll(obj, CACHE_TTL_); } catch (e) {}
+  return data;
+}
+
 function doGet(e) {
   if (e.parameter.token !== TOKEN) return out_({ ok: false, error: 'unauthorized' });
   const ss = SpreadsheetApp.getActive();
-  if (e.parameter.action === 'history') return out_(getHistory_(ss));
-  if (e.parameter.action === 'plan') { const pl = getPlan_(ss); pl.collapsed = getPlanCollapsed_(); return out_(pl); }
-  if (e.parameter.action === 'units') return out_(getUnits_(ss));
-  if (e.parameter.action === 'summary') return out_(getSummary_(ss));
-  const rows = ss.getSheetByName(STOCK_SHEET).getDataRange().getValues();
-  const stock = {};
-  rows.slice(1).forEach(r => { if (r[0]) stock[String(r[0]).trim()] = Number(r[2]) || 0; });
-  return out_({ ok: true, stock: stock });
+  if (e.parameter.action === 'history') return out_(cachedJson_('history', () => getHistory_(ss)));
+  if (e.parameter.action === 'plan') { const pl = cachedJson_('plan', () => getPlan_(ss)); pl.collapsed = getPlanCollapsed_(); return out_(pl); }
+  if (e.parameter.action === 'units') return out_(cachedJson_('units', () => getUnits_(ss)));
+  if (e.parameter.action === 'summary') return out_(cachedJson_('summary', () => getSummary_(ss)));
+  return out_(cachedJson_('stock', () => {
+    const rows = ss.getSheetByName(STOCK_SHEET).getDataRange().getValues();
+    const stock = {};
+    rows.slice(1).forEach(r => { if (r[0]) stock[String(r[0]).trim()] = Number(r[2]) || 0; });
+    return { ok: true, stock: stock };
+  }));
 }
 
 function fmt_(d) {
@@ -120,6 +153,10 @@ function getHistory_(ss) {
 
 // หน้าเว็บส่งรายการตัดสต็อก หรือสั่งยกเลิกรายการ
 function doPost(e) {
+  bumpVer_();
+  try { return doPostInner_(e); } finally { bumpVer_(); }
+}
+function doPostInner_(e) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
