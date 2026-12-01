@@ -859,40 +859,25 @@ async function applyJobToCalculator(planQty, pre) {
 
 // การ์ดเหล็กที่ตัดไปแล้วในงานเดิม: แสดงค่าที่ตัดไว้ ไม่ให้แก้ไข และไม่ถูกส่งไปตัดซ้ำ
 function markCutCards(target) {
+  // ไม่ล็อกการ์ดแต่ละประเภท: แสดงยอดที่เคยตัดไปแล้วใต้การ์ด และยังตัดเพิ่มได้เสมอ
   const job = currentActiveJob || { metals: {} };
   const qty = Number(target.qty) || Number(document.getElementById('globalQty').value) || 0;
   let cnt = 0;
   document.querySelectorAll('#metalCalcContainer .metal-card').forEach(card => {
     const name = card.dataset.metal;
-    const it = (target.items || []).filter(x => x.name === name).pop();
-    if (!it) return;
-    if (!metalDoneIn(target, job.metals, name, qty)) {   // ยังตัดไม่ครบบอม: ไม่ล็อก ตัดเพิ่มได้ แสดงยอดที่ตัดไปแล้ว
-      const note = document.createElement('div');
-      note.className = 'prev-cut text-[11px] font-bold text-amber-700 px-1 mt-1';
-      note.textContent = `ตัดไปแล้ว ${formatNum(cutSumIn(target, name))} ซม. · ยังตัดเพิ่มได้ (ยังไม่ครบบอม)`;
-      card.appendChild(note);
-      return;
-    }
+    if (!(target.items || []).some(x => x.name === name)) return;
     cnt++;
-    card.classList.add('cut-done', 'bg-emerald-50', 'border-emerald-300');
-    card.classList.remove('bg-slate-50', 'border-slate-200');
-    const set = (sel, v) => { const el = card.querySelector(sel); if (el) el.value = v; };
-    ['.withdraw-input', '.return-input', '.scrap-input'].forEach(sel => {
-      const el = card.querySelector(sel);
-      if (!el) return;
-      el.readOnly = true; el.disabled = true; el.removeAttribute('onclick'); el.classList.add('cursor-not-allowed', 'opacity-80');
-    });
-    set('.withdraw-input', Number(it.withdraw) || 0);
-    set('.return-input', Number(it.ret) || 0);
-    set('.scrap-input', Number(it.scrap) || 0);
-    const used = card.querySelector('.used-val'); if (used) used.textContent = formatNum(cutSumIn(target, name));
-    const dt = card.querySelector('.diff-text'); if (dt) dt.textContent = 'ตัดไปแล้ว' + (target.time ? ' · ' + target.time : '') + ' (แก้ไขไม่ได้)';
-    const st = card.querySelector('.status-text'); if (st) st.textContent = 'แก้ไขไม่ได้';
-    const bn = card.querySelector('.status-banner'); if (bn) bn.className = 'status-banner flex justify-between items-center px-3 py-2 border rounded-lg text-xs font-bold bg-emerald-100 border-emerald-300 text-emerald-800';
+    const need = (Number(job.metals[name]) || 0) * qty;
+    const note = document.createElement('div');
+    note.className = 'prev-cut text-[11px] font-bold text-amber-700 px-1 mt-1';
+    note.textContent = need > 0
+      ? `ตัดไปแล้ว ${formatNum(cutSumIn(target, name))} ซม. จากบอม ${formatNum(need)} ซม.`
+      : `ตัดไปแล้ว ${formatNum(cutSumIn(target, name))} ซม.`;
+    card.appendChild(note);
   });
   const total = document.querySelectorAll('#metalCalcContainer .metal-card').length;
-  document.getElementById('metalCountBadge').textContent = `เหลือ ${total - cnt} รายการ · ตัดแล้ว ${cnt}`;
-  refreshStockBadges();   // วาดป้ายสต็อกใหม่ให้มีเครื่องหมายตัดแล้วหน้าคำว่า สต็อก
+  document.getElementById('metalCountBadge').textContent = `เหลือ ${total - cnt} รายการ · ตัดไปแล้ว ${cnt}`;
+  refreshStockBadges();
 }
 
 // ===== เครื่องคิดเลข =====
