@@ -228,8 +228,8 @@ html.dark .hist-plan-cancel{background:repeating-linear-gradient(-45deg,#1e293b 
     <div id="metalCalcContainer" class="space-y-4"></div>
   </div>
 
-  <div id="custDoneWrap" class="hidden mb-2"><button type="button" id="custDoneBtn" onclick="toggleCustDone()" class="w-full py-2.5 font-bold text-sm rounded-xl"></button></div>
   <button type="button" id="btnCommit" onclick="commitStock()" class="w-full py-3 bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm rounded-xl"><i class="fa-solid fa-warehouse"></i> ยืนยันตัดสต็อก</button>
+  <div id="custDoneWrap" class="hidden mb-2"><button type="button" id="custDoneBtn" onclick="toggleCustDone()" class="w-full py-2.5 font-bold text-sm rounded-xl"></button></div>
   <button type="button" onclick="resetCalcForm()" class="w-full py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs rounded-xl"><i class="fa-solid fa-rotate-left"></i> รีเซ็ตตัวเลขทั้งหมด</button>
 
   </div>
@@ -882,13 +882,6 @@ function markCutCards(target) {
     set('.withdraw-input', cutFieldSum(target, name, 'withdraw') || '');
     set('.return-input', cutFieldSum(target, name, 'ret') || '');
     set('.scrap-input', cutFieldSum(target, name, 'scrap') || '');
-    const need = (Number(job.metals[name]) || 0) * qty;
-    const note = document.createElement('div');
-    note.className = 'prev-cut text-[11px] font-bold text-amber-700 px-1 mt-1';
-    note.textContent = need > 0
-      ? `ตัดไปแล้ว ${formatNum(cutSumIn(target, name))} ซม. จากบอม ${formatNum(need)} ซม.`
-      : `ตัดไปแล้ว ${formatNum(cutSumIn(target, name))} ซม.`;
-    card.appendChild(note);
   });
   const total = document.querySelectorAll('#metalCalcContainer .metal-card').length;
   document.getElementById('metalCountBadge').textContent = `เหลือ ${total - cnt} รายการ · ตัดไปแล้ว ${cnt}`;
@@ -1953,12 +1946,16 @@ function updateCustDoneBtn() {
 async function toggleCustDone() {
   const r = custDoneRow();
   if (!r) return;
-  if (r.done) {   // เปิดงานอีกรอบ: ยกเลิกการจบ แล้วกลับมาตัดเพิ่มได้
-    if (!(await uiDialog('เปิดงานนี้อีกครั้ง?\nงานจะกลับไปเป็นยังไม่จบ และตัดเพิ่มได้', true))) return;
+  if (r.done) {   // เปิดงานอีกรอบ (ต้องใส่รหัส): ยกเลิกการจบ แล้วกลับมาตัดเพิ่มได้
+    if (!(await askPin('ใส่รหัสเพื่อเปิดงานอีกครั้ง'))) return;
     return togglePlanDoneRow(r);
   }
   if (!(await uiDialog('จบงานนี้?\nเมื่อจบแล้วงานจะไปอยู่ในประวัติ', true))) return;
-  togglePlanDoneRow(r);
+  await togglePlanDoneRow(r);
+  // จบแล้วไปหน้าประวัติของงานนี้เลย
+  const idx = planRowsOf(planMonth).findIndex(x => String(x.id) === String(r.id));
+  clearJobPanel();
+  if (idx >= 0) openCancelledPlanHistory(idx);
 }
 async function togglePlanDone(i) {
   const r = planRowsOf(planMonth)[i];
@@ -2857,7 +2854,7 @@ async function reopenCustFromHist(btn) {
   const j = historyJobs.find(x => String(x.id) === String(historyOpenId));
   if (!j) return uiAlert('ไม่พบรายการประวัติ');
   const r = custRowOfJob({ jobCode: btn.dataset.code, month: btn.dataset.month, planRowId: btn.dataset.plan });
-  if (!(await uiDialog('เปิดงานนี้อีกครั้ง?\nค่าที่เคยตัดจะกลับมาที่หน้าคำนวณให้แก้ไขได้ ประวัติเดิมจะถูกแทนที่เมื่อยืนยัน', true))) return;
+  if (!(await askPin('ใส่รหัสเพื่อเปิดงานอีกครั้ง'))) return;
   if (r && r.done) await togglePlanDoneRow(r);
   editTarget = j;
   currentActiveJob = customEntry(String(j.jobCode));
