@@ -1991,21 +1991,8 @@ function openCustomPlanRow(i) {
   const has = historyJobs.some(h => !h.cancelled && h.jobCode === String(r.code) && String(h.month || '') === String(planMonth)
     && (h.planRowId ? String(h.planRowId) === String(r.id || '') : true));
   // ปิดงานแล้วและมีประวัติ -> ไปหน้าประวัติเลย / อื่นๆ -> กลับไปหน้าคำนวณ (เหล็กที่ตัดไปแล้วเป็นการ์ดอ่านอย่างเดียว)
-  if (r.done && has) return openDoneCustomInCalc(r);   // จบแล้ว: เปิดหน้าคำนวณแบบอ่านอย่างเดียว
+  if (r.done && has) return openCancelledPlanHistory(i);   // จบแล้ว: ไปหน้าประวัติการตัด
   return openPlanJob(i);
-}
-// งานลูกค้าที่จบแล้ว: เอาข้อมูลการตัดมาแสดงในหน้าคำนวณ (การ์ดที่ตัดแล้วล็อก) พร้อมปุ่มเปิดงานอีกรอบ
-async function openDoneCustomInCalc(r) {
-  const cands = historyJobs.filter(h => !h.cancelled && h.jobCode === String(r.code) && String(h.month || '') === String(planMonth)
-    && (h.planRowId ? String(h.planRowId) === String(r.id || '') : true));
-  const target = cands.slice().sort((a, b) => (b._ts || 0) - (a._ts || 0))[0] || null;
-  if (!target) return uiAlert('ไม่พบประวัติการตัดของงานนี้');
-  currentJobMonth = String(r.month); setCurrentJobMonth(currentJobMonth);
-  monthPickerSet('jobMonthSelect', currentJobMonth); updateJobMonthUI();
-  currentPlanRowId = String(r.id || '');
-  currentActiveJob = customEntry(String(r.code));
-  await applyJobToCalculator(Number(r.qty), { target });
-  updateCustDoneBtn();
 }
 
 // แถวที่ยกเลิกในแผน: ไม่คำนวณ/ตัดต่อแล้ว แต่กดดูประวัติการตัดของแถวนั้นได้
