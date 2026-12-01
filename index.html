@@ -1746,9 +1746,9 @@ async function pickPumpFor(code, current, section) {
   if (!entries.length) return '';
   // รหัสที่มีปั๊มแยกใน BOM อยู่แล้ว ให้เลือกจากปั๊มเหล่านั้น / รหัสที่ไม่มีปั๊มแยก ให้เลือก ปั๊มปกติ หรือ ปั๊มกาก
   const multi = entries.length > 1;
-  // งาน Pretreatment มีแค่ปั๊มสามขา / สี่ขา (ไม่มีปั๊มปกติ/ปั๊มกาก)
+  // ถ้า BOM แยกปั๊มไว้แล้ว ใช้ตามนั้นเสมอ / ถ้าไม่แยก: งาน Pretreatment ให้เลือก สามขา/สี่ขา (ไม่มีปั๊มปกติ/กาก)
   const isPre = entries.some(e => /pretreatment/i.test(String(e.name || '')));
-  const options = isPre ? ['ปั๊มสามขา', 'ปั๊มสี่ขา'] : multi ? entries.map(e => e.pump) : ['ปั๊มปกติ', 'ปั๊มกาก'];
+  const options = multi ? entries.map(e => e.pump) : (isPre ? ['ปั๊มสามขา', 'ปั๊มสี่ขา'] : ['ปั๊มปกติ', 'ปั๊มกาก']);
   const sel = document.createElement('select');
   sel.className = 'w-full p-2 border-2 border-blue-300 rounded-lg font-bold text-xs bg-white';
   options.forEach(p => { const o = document.createElement('option'); o.value = p; o.textContent = p; if (p === current) o.selected = true; sel.appendChild(o); });
