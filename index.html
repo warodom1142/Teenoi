@@ -2847,7 +2847,9 @@ function custRowOfJob(j) {
   return same.length === 1 ? same[0] : null;
 }
 function custDoneBtnHtml(j) {
-  return '';   // ไม่มีปุ่มเปิดงานอีกแล้ว
+  // งานลูกค้าที่จบแล้ว: ปุ่มเปิดงานอีกรอบ (ค่าที่เคยตัดกลับมาที่หน้าคำนวณ)
+  const cr = isCustomCode(j.jobCode) ? custRowOfJob(j) : null;
+  if (!cr || !cr.done) return '';
   return `<button type="button" data-code="${esc(j.jobCode)}" data-month="${esc(j.month)}" data-plan="${esc(j.planRowId || '')}" onclick="reopenCustFromHist(this)" class="w-full py-2.5 mb-2 font-bold text-sm rounded-xl bg-blue-600 hover:bg-blue-700 text-white"><i class="fa-solid fa-rotate-right"></i> เปิดงานอีกครั้ง</button>`;
 }
 // เปิดงานลูกค้าอีกครั้ง: ค่าที่เคยตัดกลับมาที่หน้าคำนวณให้แก้ไขได้ (เหมือนแก้ไขรายการ) ยืนยันแล้วจะแทนประวัติเดิม
@@ -2868,12 +2870,15 @@ async function reopenCustFromHist(btn) {
   document.getElementById('selectedJobTitle').textContent = `✏️ แก้ไข ${planLabelById(currentPlanRowId, j.jobCode, j.month)} - ${j.jobName || 'งานลูกค้า'}`;
   document.getElementById('selectedJobPump').textContent = 'เปิดงานอีกครั้ง · ยืนยันแล้วจะแทนประวัติเดิม';
   renderMetalCalcRows(currentActiveJob.metals);
-  (j.items || []).forEach(it => {
-    const mc = document.querySelector(`#metalCalcContainer .metal-card[data-metal="${CSS.escape(it.name)}"]`);
+  // รวมทุกรอบที่เคยตัดของแต่ละเหล็ก มาไว้ในช่องกรอก
+  const sumBy = {};
+  (j.items || []).forEach(it => { const t = sumBy[it.name] || (sumBy[it.name] = { w: 0, r: 0, s: 0 }); t.w += Number(it.withdraw) || 0; t.r += Number(it.ret) || 0; t.s += Number(it.scrap) || 0; });
+  Object.keys(sumBy).forEach(name => {
+    const mc = document.querySelector(`#metalCalcContainer .metal-card[data-metal="${CSS.escape(name)}"]`);
     if (!mc) return;
-    mc.querySelector('.withdraw-input').value = Number(it.withdraw) || '';
-    mc.querySelector('.return-input').value = Number(it.ret) || '';
-    mc.querySelector('.scrap-input').value = Number(it.scrap) || '';
+    mc.querySelector('.withdraw-input').value = sumBy[name].w || '';
+    mc.querySelector('.return-input').value = sumBy[name].r || '';
+    mc.querySelector('.scrap-input').value = sumBy[name].s || '';
   });
   calculateAllRows();
   const btnC = document.getElementById('btnCommit');
