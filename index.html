@@ -854,12 +854,23 @@ async function applyJobToCalculator(planQty, pre) {
   if (!mergeTarget && Number(planQty) > 0) document.getElementById('globalQty').value = Number(planQty);
   updateMergeInfo();
   renderMetalCalcRows(metals);
-  if (mergeTarget) markCutCards(mergeTarget);   // เหล็กที่ตัดไปแล้วแสดงเป็นการ์ดอ่านอย่างเดียว
+  if (mergeTarget) {
+    markCutCards(mergeTarget);   // ดึงค่าที่เคยตัดกลับมาในช่องกรอก
+    // งานที่เพิ่มเข้างานเดิม: บันทึกเป็นการแก้ไขทั้งงาน (ค่าในช่องคือยอดรวมใหม่)
+    editTarget = mergeTarget;
+    const btnC = document.getElementById('btnCommit');
+    btnC.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> ยืนยันการแก้ไข';
+    btnC.classList.remove('bg-rose-600', 'hover:bg-rose-700'); btnC.classList.add('bg-amber-500', 'hover:bg-amber-600', 'text-amber-950');
+    document.getElementById('editModeBanner').classList.remove('hidden');
+    document.getElementById('adjustFromCalcBtn').classList.add('hidden');
+  }
 }
 
 // การ์ดเหล็กที่ตัดไปแล้วในงานเดิม: แสดงค่าที่ตัดไว้ ไม่ให้แก้ไข และไม่ถูกส่งไปตัดซ้ำ
+// ยอดที่เคยกรอก (เบิก/คืน/เศษ) ของเหล็กหนึ่งประเภทในงาน รวมทุกรอบ
+function cutFieldSum(h, name, f) { return (h.items || []).filter(it => it.name === name).reduce((a, it) => a + (Number(it[f]) || 0), 0); }
 function markCutCards(target) {
-  // ไม่ล็อกการ์ดแต่ละประเภท: แสดงยอดที่เคยตัดไปแล้วใต้การ์ด และยังตัดเพิ่มได้เสมอ
+  // เหล็กที่เคยตัดแล้ว: ดึงค่าเบิก/คืน/เศษกลับมาในช่องกรอก แก้ไขได้ (ไม่ล็อก)
   const job = currentActiveJob || { metals: {} };
   const qty = Number(target.qty) || Number(document.getElementById('globalQty').value) || 0;
   let cnt = 0;
@@ -867,6 +878,10 @@ function markCutCards(target) {
     const name = card.dataset.metal;
     if (!(target.items || []).some(x => x.name === name)) return;
     cnt++;
+    const set = (sel, v) => { const el = card.querySelector(sel); if (el) el.value = v; };
+    set('.withdraw-input', cutFieldSum(target, name, 'withdraw') || '');
+    set('.return-input', cutFieldSum(target, name, 'ret') || '');
+    set('.scrap-input', cutFieldSum(target, name, 'scrap') || '');
     const need = (Number(job.metals[name]) || 0) * qty;
     const note = document.createElement('div');
     note.className = 'prev-cut text-[11px] font-bold text-amber-700 px-1 mt-1';
