@@ -2068,7 +2068,8 @@ function pickBomCode() {
       bomDatabase.forEach(x => {
         if (x.code === 'ADJUST') return;
         if (kw && !(x.code.toLowerCase().includes(kw) || x.name.toLowerCase().includes(kw))) return;
-        if (!seen.has(x.code)) seen.set(x.code, x);
+        const k = x.code + '||' + x.name;   // รหัสซ้ำแต่ชื่อต่างกัน (เช่น V.2) ให้แสดงทั้งคู่
+        if (!seen.has(k)) seen.set(k, x);
       });
       const arr = [...seen.values()].slice(0, 40);
       const showCustom = !kw || 'งานลูกค้า'.includes(kw) || 'custom'.includes(kw);
