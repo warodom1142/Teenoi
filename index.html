@@ -2771,8 +2771,7 @@ function openHistoryJob(id) {
 }
 
 // ===== แจ้งเตือนไลน์เมื่อมีการตัดสต็อก =====
-// ตัดบางส่วน -> "งาน X จำนวน N ตัว มีการตัดสต็อก A กับ B คงเหลือ C"
-// ตัดครบทุกชนิด -> "งาน X จำนวน N ตัว จบงานเรียบร้อย"
+// ส่งเฉพาะตอนข้ามเกณฑ์ 25/50/75/100% ตัดครบทุกชนิด -> "จบงานเรียบร้อย" ไม่งั้นแสดงเปอร์เซ็นต์ก่อน -> หลังของแต่ละเหล็ก
 function buildCutNotice(o) {
   const cutNow = (o.items || []).filter(it => (Number(it.withdraw) || 0) > 0).map(it => it.name);
   if (!cutNow.length) return null;
@@ -2795,8 +2794,21 @@ function buildCutNotice(o) {
   const pr = cutProgressOf({ qty: o.qty, prev: (o.after || []).map(toUsed), items: [] }, full);
   const crossed = [25, 50, 75, 100].filter(m => pPrev < m && pr.pct >= m);
   if (!crossed.length) return null;
-  const status = `\n\n🎯 ถึง ${crossed[crossed.length - 1]}% แล้ว · ตอนนี้ ${pr.pct}%` + (pr.remain.length ? '' : '\n✅ ตัดครบแล้ว') + (pr.over.length ? `\n⚠️ เกินบอม: ${pr.over.join(', ')}` : '');
-  return head + list('✂️ ตัดแล้ว', cutNow) + status + (pr.remain.length ? list('📦 ยังไม่ครบ', pr.remain) : '');
+  if (!pr.remain.length) return head + '\n\n✅ จบงานเรียบร้อย';
+  // รายการที่ตัด: เปอร์เซ็นต์ของแต่ละเหล็ก ก่อน -> หลังตัดรอบนี้
+  const q = Number(o.qty) || 0;
+  const pctOf = (arr, name) => {
+    const need = (Number(full.metals[name]) || 0) * q;
+    const u = arr.filter(x => x.name === name).reduce((t, x) => t + (Number(x.used) || 0), 0);
+    return need > 0 ? Math.min(100, Math.round(Math.max(u, 0) / need * 100)) : 0;
+  };
+  const prevArr = (o.before || []).map(toUsed), afterArr = (o.after || []).map(toUsed);
+  // ทุกเหล็กของบอม: ตัดรอบนี้แสดง ก่อน -> หลัง, ยังไม่ขยับแสดงแค่ X%
+  const lines = Object.keys(full.metals || {}).filter(name => (Number(full.metals[name]) || 0) * q > 0).map(name => {
+    const pa = pctOf(prevArr, name), pb = pctOf(afterArr, name);
+    return cutNow.includes(name) ? `${name}  ${pa}% -> ${pb}%` : `${name}  ${pb}%`;
+  });
+  return head + list('✂️ ตัดแล้ว', lines);
 }
 // ความคืบหน้าของงานตามปริมาณ: เหล็กที่ตัด >= 95% ของ (บอม × จำนวน) ถือว่าครบ
 function cutProgressOf(o, full) {
