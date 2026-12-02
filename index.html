@@ -2819,7 +2819,8 @@ async function notifyLine(text) {
   try {
     const j = await postApi({ action: 'notify', text });
     if (!j.ok) throw new Error(j.message || j.error || 'ไม่สำเร็จ');
-  } catch (e) { toast('แจ้งเตือนไลน์ไม่สำเร็จ: ' + e.message); }
+    toast('ส่งแจ้งเตือนไลน์แล้ว ✅');
+  } catch (e) { await uiAlert('แจ้งเตือนไลน์ไม่สำเร็จ:\n' + e.message); }
 }
 
 // ===== ส่งรูปผลการตัดเข้าไลน์ =====
@@ -3060,15 +3061,16 @@ async function commitEdit() {
   try {
     const j = await postApi({ action: 'edit', gids: editTarget.gids || [editTarget.id], items: items,
       keepDate: !keepChk.checked, user: who, by: who, note: isAdjE ? adjNoteE : '' });   // ติ๊ก = ใช้วันที่แก้ไข
-    hideBusy();
-    if (!j.ok) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> ยืนยันการแก้ไข'; return uiAlert('แก้ไขไม่สำเร็จ:\n' + (j.message || j.error)); }
+    if (!j.ok) { hideBusy(); btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> ยืนยันการแก้ไข'; return uiAlert('แก้ไขไม่สำเร็จ:\n' + (j.message || j.error)); }
     const newId = j.groupId;
     clearJobPanel();
     switchTab('history');   // switchTab จะโหลดประวัติเอง และคำขอซ้ำจะรวมเป็นอันเดียว
     await Promise.all([loadHistory(), loadStock(), loadSummary()]);
     if (historyJobs.some(x => String(x.id) === String(newId))) openHistoryJob(newId);
+    hideBusy();   // ปิดป๊อปอัปโหลดหลังรายละเอียดขึ้นแล้วเท่านั้น
     toast('แก้ไขรายการและปรับสต็อกเรียบร้อย ✅'); vibrate(60);
   } catch (e) { hideBusy(); await uiAlert('เชื่อมต่อไม่ได้ (' + e.message + ')\nอย่าเพิ่งกดซ้ำ ให้ตรวจประวัติก่อน'); }
+  hideBusy();
   btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> ยืนยันการแก้ไข';
 }
 
