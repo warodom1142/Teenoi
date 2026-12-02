@@ -1947,7 +1947,7 @@ function updateCustDoneBtn() {
   const btn = document.getElementById('custDoneBtn');
   // งานที่จบแล้ว: หน้าคำนวณเป็นอ่านอย่างเดียว ซ่อนปุ่มตัด และมีปุ่มเปิดงานอีกรอบ
   if (r && r.done) {
-    if (btnC) btnC.classList.add('hidden');
+    if (btnC && !editTarget) btnC.classList.add('hidden');   // ตอนแก้ไขยังบันทึกได้
     wrap.classList.remove('hidden');
     btn.innerHTML = '<i class="fa-solid fa-rotate-left"></i> เปิดงานอีกรอบ';
     btn.className = 'w-full py-2.5 font-bold text-sm rounded-xl bg-amber-500 hover:bg-amber-600 text-amber-950';
@@ -2946,6 +2946,7 @@ async function editJob(id) {
   if (!entry) return uiAlert(`ไม่พบงาน ${card.jobCode} (${card.pump}) ใน BOM จึงแก้ไขไม่ได้`);
   if (!(await uiDialog('⚠️ กำลังแก้ไขรายการที่ตัดสต็อกไปแล้ว', true))) return;
   editTarget = card; syncEditChrome();
+  currentPlanRowId = String(card.planRowId || '');   // ให้ปุ่มจบงาน/เปิดงานอีกรอบรู้ว่าเป็นงานไหน
   currentActiveJob = entry;
   mergeTarget = null;
   planQtyLock = true;
@@ -2958,6 +2959,7 @@ async function editJob(id) {
   document.getElementById('globalQty').value = Number(card.qty) || 1;
   updateMergeInfo();
   renderMetalCalcRows(entry.metals);
+  updateCustDoneBtn();
   // เติมค่าเดิมของรายการลงในแต่ละเหล็ก
   (card.items || []).forEach(it => {
     const mc = document.querySelector(`#metalCalcContainer .metal-card[data-metal="${CSS.escape(it.name)}"]`);
