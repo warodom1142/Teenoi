@@ -2803,10 +2803,10 @@ function buildCutNotice(o) {
     return need > 0 ? Math.min(100, Math.round(Math.max(u, 0) / need * 100)) : 0;
   };
   const prevArr = (o.before || []).map(toUsed), afterArr = (o.after || []).map(toUsed);
-  // ทุกเหล็กของบอม: ตัดรอบนี้แสดง ก่อน -> หลัง, ยังไม่ขยับแสดงแค่ X%
+  // ทุกเหล็กของบอม: ขยับแสดง ก่อน → หลัง, ไม่ขยับแสดงแค่ X%
   const lines = Object.keys(full.metals || {}).filter(name => (Number(full.metals[name]) || 0) * q > 0).map(name => {
     const pa = pctOf(prevArr, name), pb = pctOf(afterArr, name);
-    return cutNow.includes(name) ? `${name}  ${pa}% → ${pb}%` : `${name}  ${pb}%`;
+    return cutNow.includes(name) && pa !== pb ? `${name}  ${pa}% → ${pb}%` : `${name}  ${pb}%`;
   });
   return head + list('✂️ ตัดแล้ว', lines);
 }
