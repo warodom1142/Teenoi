@@ -2606,6 +2606,7 @@ function renderHistoryCal() {
 }
 
 function renderHistoryList() {
+  initHistoryMonthFilter();   // ตั้งตัวกรองเดือนก่อนเสมอ (เรียกจากการโหลดบอมตอนเปิดแอปด้วย)
   if (historyTab === 'planCancel') renderPlanCancelList();
   const kw = document.getElementById('historySearch').value.trim().toLowerCase();
   const dateVal = document.getElementById('historyDateFilter').value;
