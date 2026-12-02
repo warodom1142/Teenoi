@@ -1305,7 +1305,7 @@ async function commitStock() {
       if (skipped.length) { partialNode = partialCutNode(jobSnap, skipped, cutNow); doneInfo = null; }
       if (!isAdj) {
         cutNotice = buildCutNotice({ jobCode: jobSnap.code, jobName: jobSnap.name, pump: jobSnap.pump, qty, month: sendMonth, items: cutNow,
-          before: mergeJob ? (mergeJob.items || []).map(it => it.name) : [],
+          prev: mergeJob ? (mergeJob.items || []) : [],
           planRowId: mergeJob ? (mergeJob.planRowId || '') : (planSnap || '') });
       }
     } else await uiAlert('ไม่สำเร็จ:\n' + (j.message || j.error));
@@ -2784,15 +2784,36 @@ function buildCutNotice(o) {
   }
   const full = bomDatabase.find(x => x.code === o.jobCode && x.pump === o.pump);
   if (!full) return null;
-  const allMetals = Object.keys(full.metals || {});
-  const doneSet = new Set([...(o.before || []), ...cutNow]);
-  const remain = allMetals.filter(m => !doneSet.has(m));
   const note = planNoteOf({ jobCode: o.jobCode, month: o.month, planRowId: o.planRowId });
   // ชื่องานเอามาด้วย แต่ตัดรายละเอียดในวงเล็บออก เช่น "RO FAST PURE 12,000 LPD (PLD 2-11)" -> "RO FAST PURE 12,000 LPD"
   const nm = String(o.jobName || '').replace(/\(.*?\)/g, ' ').replace(/\s+/g, ' ').trim();
   const head = `งาน ${planLabelById(o.planRowId, o.jobCode, o.month)}${nm ? '\n' + nm : ''}\nจำนวน ${qtyTxt} ตัว${note ? ` (โน้ต: ${note})` : ''}`;
-  if (!remain.length) return `${head}\n\n✅ จบงานเรียบร้อย` + list('✂️ ตัดแล้ว', cutNow);
-  return head + list('✂️ ตัดแล้ว', cutNow) + list('📦 คงเหลือ', remain);
+  // ความคืบหน้าตามปริมาณ (บอม × จำนวน) รวมรอบก่อนหน้าและรอบนี้
+  const pr = cutProgressOf(o, full);
+  const status = `\n\n📊 ตอนนี้ถึง ${pr.pct}%` + (pr.remain.length ? '' : '\n✅ ตัดครบแล้ว') + (pr.over.length ? `\n⚠️ เกินบอม: ${pr.over.join(', ')}` : '');
+  return head + list('✂️ ตัดแล้ว', cutNow) + status + (pr.remain.length ? list('📦 ยังไม่ครบ', pr.remain) : '');
+}
+// ความคืบหน้าของงานตามปริมาณ: เหล็กที่ตัด >= 95% ของ (บอม × จำนวน) ถือว่าครบ
+function cutProgressOf(o, full) {
+  const q = Number(o.qty) || 0;
+  const cur = new Map();
+  (o.prev || []).forEach(it => cur.set(it.name, (cur.get(it.name) || 0) + (Number(it.used) || 0)));
+  (o.items || []).forEach(it => {
+    if ((Number(it.withdraw) || 0) <= 0) return;
+    const u = it.used !== undefined ? Number(it.used) : (Number(it.withdraw) || 0) - (Number(it.ret) || 0);
+    cur.set(it.name, (cur.get(it.name) || 0) + u);
+  });
+  let needSum = 0, capSum = 0;
+  const remain = [], over = [];
+  Object.keys(full.metals || {}).forEach(m => {
+    const need = (Number(full.metals[m]) || 0) * q;
+    if (need <= 0) return;
+    const u = Math.max(cur.get(m) || 0, 0);
+    needSum += need; capSum += Math.min(u, need);
+    if (u < need * PLAN_DONE_TOL) remain.push(m);
+    if (u > need * PLAN_OVER_TOL) over.push(m);
+  });
+  return { pct: needSum > 0 ? Math.min(100, Math.round(capSum / needSum * 100)) : 0, remain, over };
 }
 async function notifyLine(text) {
   try {
