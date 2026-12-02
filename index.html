@@ -153,6 +153,12 @@ html.dark .hist-plan-cancel{background:repeating-linear-gradient(-45deg,#1e293b 
 </style>
 </head>
 <body class="bg-slate-100 p-2 pt-4 pb-28 text-slate-800 min-h-screen">
+<div id="splash" class="fixed inset-0 z-[200] bg-white flex flex-col items-center justify-center gap-5 transition-opacity duration-300">
+  <img src="icons/icon-192.png" alt="" class="w-28 h-28 rounded-3xl shadow-lg">
+  <div class="text-sm font-extrabold text-slate-700">กำลังโหลดข้อมูล</div>
+  <div class="w-56 h-2 bg-slate-200 rounded-full overflow-hidden"><div id="splashBar" class="h-full bg-blue-600 rounded-full transition-[width] duration-200" style="width:0%"></div></div>
+  <div id="splashPct" class="text-xs font-bold text-slate-500">0%</div>
+</div>
 <div class="w-full max-w-lg mx-auto bg-white rounded-2xl border border-slate-200 p-3 pt-4 shadow-md space-y-3 mt-1">
 
 <div class="flex justify-between items-center -mt-1"><span id="lastUpd" class="text-[11px] font-bold text-slate-400"></span><div class="flex items-center gap-1.5"><a href="guide.html" target="_blank" rel="noopener" class="px-3 py-1 rounded-full border border-blue-300 bg-blue-50 text-xs font-bold text-blue-800"><i class="fa-solid fa-circle-question"></i> คู่มือ</a><button id="themeBtn" type="button" onclick="toggleTheme()" class="px-3 py-1 rounded-full border border-slate-300 text-xs font-bold text-slate-600"></button></div></div>
@@ -188,8 +194,8 @@ html.dark .hist-plan-cancel{background:repeating-linear-gradient(-45deg,#1e293b 
       <span><i class="fa-solid fa-folder-open"></i> งานที่เลือก:</span>
     </div>
     <div class="grid grid-cols-2 gap-2 pb-1">
-      <button type="button" onclick="openBomSheet()" class="py-3 text-sm font-extrabold bg-blue-600 text-white rounded-xl shadow-sm hover:bg-blue-700"><i class="fa-solid fa-arrows-rotate"></i> เปลี่ยนงาน</button>
-      <button type="button" onclick="clearJob()" class="py-3 text-sm font-extrabold bg-rose-600 text-white rounded-xl shadow-sm hover:bg-rose-700"><i class="fa-solid fa-trash-can"></i> ลบงาน</button>
+      <button type="button" id="btnChangeJob" onclick="openBomSheet()" class="py-3 text-sm font-extrabold bg-blue-600 text-white rounded-xl shadow-sm hover:bg-blue-700"><i class="fa-solid fa-arrows-rotate"></i> เปลี่ยนงาน</button>
+      <button type="button" id="btnClearJob" onclick="clearJob()" class="py-3 text-sm font-extrabold bg-rose-600 text-white rounded-xl shadow-sm hover:bg-rose-700"><i class="fa-solid fa-trash-can"></i> ลบงาน</button>
     </div>
     <button type="button" id="adjustFromCalcBtn" onclick="openAdjustFromCalc()" class="w-full mb-2 py-2.5 bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 rounded-xl text-sm font-bold"><i class="fa-solid fa-screwdriver-wrench"></i> ปรับสต็อก (ไม่ใช่งานผลิต)</button>
     <div id="selectedJobTitle" class="text-sm font-extrabold text-blue-950 truncate">-- ยังไม่ได้เลือกงาน (กดปุ่ม เปลี่ยนงาน เพื่อเลือก) --</div>
@@ -309,6 +315,10 @@ html.dark .hist-plan-cancel{background:repeating-linear-gradient(-45deg,#1e293b 
 
 <!-- ประวัติ -->
 <div id="pageHistory" class="page space-y-3">
+  <div id="historyTabs" class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+    <button type="button" onclick="setHistoryTab('normal')" data-ht="normal" class="ht-btn py-2 rounded-lg text-sm font-extrabold">📋 ประวัติ</button>
+    <button type="button" onclick="setHistoryTab('planCancel')" data-ht="planCancel" class="ht-btn py-2 rounded-lg text-sm font-extrabold">🚫 ยกเลิกในแผน</button>
+  </div>
   <div id="historyListView" class="space-y-3">
     <div class="text-center py-0.5"><span class="inline-block border-2 border-emerald-700 bg-white px-5 py-0.5 rounded-full font-bold text-base">ประวัติการตัดสต็อก</span></div>
     <div class="flex items-center justify-between gap-2">
@@ -333,6 +343,11 @@ html.dark .hist-plan-cancel{background:repeating-linear-gradient(-45deg,#1e293b 
     <select id="historyMonthFilter" onchange="renderHistoryList()" class="w-full p-2 border border-slate-300 rounded-lg font-bold text-xs bg-white text-slate-700"><option value="">ทุกเดือนงาน</option></select>
     <input type="text" id="historySearch" oninput="renderHistoryList()" placeholder="ค้นหารหัสงาน / ชื่องาน / ปั๊ม / ผู้ตัด" class="w-full p-2 border border-slate-300 rounded-lg font-bold text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
     <div id="historyList" class="space-y-3"></div>
+  </div>
+  <div id="planCancelView" class="hidden space-y-3">
+    <div class="text-[11px] font-bold text-slate-500">งานที่ยกเลิกในแผนแล้ว แต่ยังไม่ได้คืนสต็อก (ทุกเดือน)</div>
+    <div id="planCancelStatus" class="text-xs font-bold text-slate-500">-</div>
+    <div id="planCancelList" class="space-y-2"></div>
   </div>
   <div id="historyDetail" class="hidden space-y-2"></div>
 </div>
@@ -857,7 +872,7 @@ async function applyJobToCalculator(planQty, pre) {
   if (mergeTarget) {
     markCutCards(mergeTarget);   // ดึงค่าที่เคยตัดกลับมาในช่องกรอก
     // งานที่เพิ่มเข้างานเดิม: บันทึกเป็นการแก้ไขทั้งงาน (ค่าในช่องคือยอดรวมใหม่)
-    editTarget = mergeTarget;
+    editTarget = mergeTarget; syncEditChrome();
     const btnC = document.getElementById('btnCommit');
     btnC.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> ยืนยันการแก้ไข';
     btnC.classList.remove('bg-rose-600', 'hover:bg-rose-700'); btnC.classList.add('bg-amber-500', 'hover:bg-amber-600', 'text-amber-950');
@@ -885,6 +900,7 @@ function markCutCards(target) {
   });
   const total = document.querySelectorAll('#metalCalcContainer .metal-card').length;
   document.getElementById('metalCountBadge').textContent = `เหลือ ${total - cnt} รายการ · ตัดไปแล้ว ${cnt}`;
+  calculateAllRows();   // ใช้จริง/ส่วนต่างคำนวณทันทีจากค่าที่ดึงมา
   refreshStockBadges();
 }
 
@@ -1658,7 +1674,7 @@ function renderPlan() {
         const col = !pr ? '#94a3b8' : isDone ? '#059669' : pr.pct > 0 ? '#d97706' : '#94a3b8';
         const isCustomRow = isCustomCode(r.code);
         if (isDone && !isCustomRow) doneNow.push((r.id || ('row' + i)) + '|' + r.code + '|' + r.qty);
-        const prCell = r.cancelled ? '<span class="inline-block whitespace-nowrap text-[10px] font-extrabold text-rose-700 bg-rose-50 border border-rose-300 rounded-full px-1.5 py-0.5">ยกเลิก</span>' : isCustomRow ? customStatusCell(r) : pr ? `<div class="relative inline-flex items-center justify-center" style="width:40px;height:40px" title="${pr.cut}/${pr.total} ประเภท"><svg width="40" height="40" viewBox="0 0 36 36" aria-hidden="true" style="transform:rotate(-90deg)"><circle cx="18" cy="18" r="14" fill="none" stroke="rgba(148,163,184,.25)" stroke-width="3.5"/><circle cx="18" cy="18" r="14" fill="none" stroke="${col}" stroke-width="3.5" stroke-linecap="round" pathLength="100" stroke-dasharray="${pr.pct} 100" style="transition:stroke-dasharray .6s ease"/></svg><span class="absolute text-[10px] font-extrabold" style="color:${col}">${pr.pct}%</span></div>${pr.over ? '<div class="text-[9px] font-extrabold text-rose-600 leading-none mt-0.5 text-center">เกิน</div>' : ''}` : '-';
+        const prCell = r.cancelled ? '<span class="inline-block whitespace-nowrap text-[10px] font-extrabold text-rose-700 bg-rose-50 border border-rose-300 rounded-full px-1.5 py-0.5">ยกเลิก</span>' : isCustomRow ? customStatusCell(r) : pr ? `<div class="relative inline-flex items-center justify-center" style="width:40px;height:40px" title="${pr.cut}/${pr.total} ประเภท"><svg width="40" height="40" viewBox="0 0 36 36" aria-hidden="true" style="transform:rotate(-90deg)"><circle cx="18" cy="18" r="14" fill="none" stroke="rgba(148,163,184,.25)" stroke-width="3.5"/><circle cx="18" cy="18" r="14" fill="none" stroke="${col}" stroke-width="3.5" stroke-linecap="round" pathLength="100" stroke-dasharray="${pr.pct} 100" style="transition:stroke-dasharray .6s ease"/></svg><span class="absolute text-[10px] font-extrabold" style="color:${col}">${pr.pct}%</span></div>` : '-';
         html += `<tr class="plan-row ${r.cancelled ? 'plan-cancel' : missing ? 'bg-rose-50' : ''}" onclick="${r.cancelled ? `openCancelledPlanHistory(${i})` : isDone && !isCustomRow ? `openPlanHistory(${i})` : isCustomRow ? `openCustomPlanRow(${i})` : `openPlanJob(${i})`}"><td class="font-black text-[21px] text-slate-800">${n + 1}</td><td class="font-black text-[21px] text-slate-900 ${r.cancelled ? 'cx' : ''}">${isCustomRow ? '<span class="block text-[10px] font-extrabold text-blue-700">งานลูกค้า</span>' + esc(customBillOf(r.code) || '-') : esc(planCodeLabel(r, rows)) + planPumpBadge(r)}</td>
           <td class="nm">${nameCell}${r.note ? `<div class="text-[11px] font-bold text-amber-700 mt-0.5">📝 ${esc(r.note)}</div>` : ''}${planEditing || r.cancelled || !r.id ? '' : `<div class="mt-0.5"><button type="button" aria-label="หมายเหตุ" onclick="event.stopPropagation();editPlanNoteQuick(${i})" class="text-[11px] text-amber-600 hover:text-amber-800 px-1"><i class="fa-solid fa-pen-to-square"></i></button></div>`}</td><td class="font-black text-[21px] text-blue-900 ${r.cancelled ? 'cx' : ''}">${formatNum(Number(r.qty) || 0)}${unitPer(r) ? `<div class="text-[9px] font-semibold text-emerald-700">${formatNum(Number(r.qty) * unitPer(r))} ยูนิต</div>` : ''}</td><td>${prCell}</td></tr>`;
       }
@@ -1914,7 +1930,9 @@ function customCutCount(r) {
     && (h.planRowId ? String(h.planRowId) === String(r.id || '') : true)).length;
 }
 function customStatusCell(r) {
-  return '<span class="inline-block whitespace-nowrap text-[10px] font-extrabold text-blue-800 bg-blue-100 border border-blue-300 rounded-full px-1.5 py-0.5">ลูกค้า</span>';
+  return r.done
+    ? '<span class="inline-block text-2xl leading-none text-emerald-600" title="จบแล้ว"><i class="fa-solid fa-circle-check"></i></span>'
+    : '<span class="inline-block text-2xl leading-none text-rose-500" title="ยังไม่จบ"><i class="fa-solid fa-circle-xmark"></i></span>';
 }
 // ปุ่มปิดงานลูกค้า (หน้าคำนวณ อยู่ใต้ปุ่มตัดสต็อก) ไม่ใช้รหัส
 function custDoneRow() {
@@ -2588,6 +2606,7 @@ function renderHistoryCal() {
 }
 
 function renderHistoryList() {
+  if (historyTab === 'planCancel') renderPlanCancelList();
   const kw = document.getElementById('historySearch').value.trim().toLowerCase();
   const dateVal = document.getElementById('historyDateFilter').value;
   const monthVal = monthPickerValue('historyMonthFilter');
@@ -2656,7 +2675,30 @@ function renderHistoryList() {
 }
 
 let historyOpenId = null;   // รายการที่เปิดดูอยู่ (ใช้เปิดกลับคืนเมื่อกลับมาจากหน้าอื่น)
-function showHistoryList() { historyOpenId = null; document.getElementById('historyDetail').classList.add('hidden'); document.getElementById('historyListView').classList.remove('hidden'); }
+let historyTab = 'normal';   // normal = ประวัติปกติ, planCancel = ยกเลิกในแผน (ยังไม่คืนสต็อก)
+function setHistoryTab(t) { historyTab = t; applyHistoryTab(); }
+function applyHistoryTab() {
+  const pc = historyTab === 'planCancel';
+  document.getElementById('historyListView').classList.toggle('hidden', pc);
+  document.getElementById('planCancelView').classList.toggle('hidden', !pc);
+  document.querySelectorAll('#historyTabs .ht-btn').forEach(b => {
+    const on = b.dataset.ht === historyTab;
+    b.classList.toggle('bg-white', on); b.classList.toggle('shadow-sm', on); b.classList.toggle('text-slate-500', !on);
+  });
+  if (pc) renderPlanCancelList();
+}
+function renderPlanCancelList() {
+  const list = document.getElementById('planCancelList');
+  const rows = historyJobs.filter(j => !j.cancelled && j.jobCode !== 'ADJUST' && planRowCancelledOf(j))
+    .sort((a, b) => (b._ts || 0) - (a._ts || 0));
+  document.getElementById('planCancelStatus').textContent = `${rows.length} รายการ`;
+  if (!rows.length) { list.innerHTML = '<div class="text-center py-8 text-slate-400 text-xs font-bold bg-slate-50 border border-dashed border-slate-200 rounded-xl">ไม่มีงานที่ยกเลิกในแผนและยังไม่คืนสต็อก</div>'; return; }
+  list.innerHTML = rows.map(j => `<button type="button" data-id="${esc(j.id)}" onclick="openHistoryJob(this.dataset.id)" class="w-full text-left p-3 rounded-xl border-2 border-rose-300 bg-rose-50 hover:bg-rose-100">
+    <div class="flex items-center justify-between gap-2"><span class="font-black text-base text-rose-950">${esc(j.jobCode)}</span><span class="text-[11px] font-extrabold text-rose-700 whitespace-nowrap">${esc(monthLabel(j.month) || '-')}</span></div>
+    <div class="text-sm font-bold text-slate-800 truncate">${esc(j.jobName || '-')}</div>
+    <div class="text-[11px] font-bold text-slate-500 mt-0.5">จำนวน ${formatNum(Number(j.qty) || 0)} · ${esc(j.time || '')}</div></button>`).join('');
+}
+function showHistoryList() { historyOpenId = null; document.getElementById('historyDetail').classList.add('hidden'); document.getElementById('historyTabs').classList.remove('hidden'); applyHistoryTab(); }
 
 function openHistoryJob(id) {
   const j = historyJobs.find(x => String(x.id) === String(id));
@@ -2718,6 +2760,8 @@ function openHistoryJob(id) {
 
   box.innerHTML = `<button type="button" onclick="showHistoryList()" class="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-xs font-bold"><i class="fa-solid fa-arrow-left"></i> กลับ</button>` + head + pCancelBanner + cards + banner + lineBtn;
   document.getElementById('historyListView').classList.add('hidden');
+  document.getElementById('planCancelView').classList.add('hidden');
+  document.getElementById('historyTabs').classList.add('hidden');
   box.classList.remove('hidden');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -2856,7 +2900,7 @@ async function reopenCustFromHist(btn) {
   const r = custRowOfJob({ jobCode: btn.dataset.code, month: btn.dataset.month, planRowId: btn.dataset.plan });
   if (!(await askPin('ใส่รหัสเพื่อเปิดงานอีกครั้ง'))) return;
   if (r && r.done) await togglePlanDoneRow(r);
-  editTarget = j;
+  editTarget = j; syncEditChrome();
   currentActiveJob = customEntry(String(j.jobCode));
   mergeTarget = null; planQtyLock = false;
   currentPlanRowId = r ? String(r.id || '') : String(j.planRowId || '');
@@ -2883,7 +2927,7 @@ async function reopenCustFromHist(btn) {
   btnC.classList.remove('bg-rose-600', 'hover:bg-rose-700'); btnC.classList.add('bg-amber-500', 'hover:bg-amber-600', 'text-amber-950');
   document.getElementById('editModeBanner').classList.remove('hidden');
   document.getElementById('adjustFromCalcBtn').classList.add('hidden');
-  document.getElementById('custDoneWrap').classList.add('hidden');
+  updateCustDoneBtn();   // เปิดแล้วยังจบได้ทันที (ไม่ต้องตัดก่อน)
   showHistoryList();
   switchTab('calc');
 }
@@ -2901,10 +2945,11 @@ async function editJob(id) {
   const entry = bomEntriesOf(card.jobCode).find(e => e.pump === card.pump);
   if (!entry) return uiAlert(`ไม่พบงาน ${card.jobCode} (${card.pump}) ใน BOM จึงแก้ไขไม่ได้`);
   if (!(await uiDialog('⚠️ กำลังแก้ไขรายการที่ตัดสต็อกไปแล้ว', true))) return;
-  editTarget = card;
+  editTarget = card; syncEditChrome();
   currentActiveJob = entry;
   mergeTarget = null;
   planQtyLock = true;
+  syncEditChrome();
   currentJobMonth = String(card.month || ''); setCurrentJobMonth(currentJobMonth);
   monthPickerSet('jobMonthSelect', currentJobMonth); updateJobMonthUI();
   setAdjustMode(false);
@@ -3430,8 +3475,10 @@ async function clearJob() {
 
 // ล้างหน้าคำนวณกลับเป็นยังไม่ได้เลือกงาน (ใช้ทั้งตอนกดลบงาน และหลังตัดสต็อกสำเร็จ)
 // ออกจากโหมดแก้ไข: ซ่อนแถบเตือนและคืนปุ่มยืนยันเป็นการตัดใหม่
+function syncEditChrome() { const on = !!editTarget; ['btnChangeJob', 'btnClearJob'].forEach(id => document.getElementById(id)?.classList.toggle('hidden', on)); }
 function exitEditMode() {
   editTarget = null;
+  syncEditChrome();
   const cb = document.getElementById('btnCommit');
   cb.innerHTML = '<i class="fa-solid fa-warehouse"></i> ยืนยันตัดสต็อก';
   cb.classList.add('bg-rose-600', 'hover:bg-rose-700'); cb.classList.remove('bg-amber-500', 'hover:bg-amber-600', 'text-amber-950');
@@ -3575,11 +3622,26 @@ document.addEventListener('touchend', e => {
 }, { passive: true });
 applyTheme();
 initPlanMonthSelect();
-loadPlan();
-loadUnits();
 initJobMonthSelect();
-loadDatabaseFromGoogleSheet();
-loadHistory();
+startSplash([loadPlan(), loadUnits(), loadDatabaseFromGoogleSheet(), loadHistory()]);
+// หน้าปก: แถบวิ่ง 0-100% ระหว่างดึงข้อมูลเบื้องหลัง (อย่างน้อย 2 วิ สูงสุด 4 วิ)
+function startSplash(tasks) {
+  const sp = document.getElementById('splash'), bar = document.getElementById('splashBar'), pct = document.getElementById('splashPct');
+  if (!sp) return;
+  const t0 = Date.now(), MIN = 2000, MAX = 4000;
+  let shown = 0, finished = false, n = 0;
+  const paint = v => { shown = Math.max(shown, Math.min(100, Math.round(v))); bar.style.width = shown + '%'; pct.textContent = shown + '%'; };
+  const timer = setInterval(() => { if (!finished) paint(Math.min(92, (Date.now() - t0) / MIN * 92)); }, 60);
+  const done = () => {
+    if (finished) return;
+    finished = true; clearInterval(timer); paint(100);
+    setTimeout(() => { sp.classList.add('opacity-0'); setTimeout(() => sp.remove(), 300); }, 250);
+  };
+  tasks.forEach(t => Promise.resolve(t).catch(() => {}).then(() => {
+    if (++n === tasks.length) setTimeout(done, Math.max(0, MIN - (Date.now() - t0)));
+  }));
+  setTimeout(done, MAX);
+}
 </script>
 </body>
 </html>
