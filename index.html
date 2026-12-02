@@ -2736,7 +2736,7 @@ function openHistoryJob(id) {
     ? `<div class="p-3 bg-rose-100 border-2 border-rose-400 rounded-2xl text-xs font-extrabold text-rose-800"><i class="fa-solid fa-ban"></i> ยกเลิกแล้ว · โดย ${esc(j.cancelledBy || '-')} · ${esc(j.cancelledAt || '')}<div class="font-bold mt-0.5">สต็อกถูกคืนแล้วทั้งหมด (รวมทุกวันที่ตัดของงานนี้)</div></div>`
     : `${custDoneBtnHtml(j)}${editBtnHtml(j)}<button type="button" data-id="${esc(j.id)}" onclick="cancelJob(this.dataset.id)" class="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm rounded-xl"><i class="fa-solid fa-ban"></i> ยกเลิกรายการนี้ (คืนสต็อกทุกวันที่ตัด)</button>`;
 
-  const cards = j.items.map(it => {
+  const cards = j.items.map((it, ci) => {
     const d = Number(it.diff) || 0, used = Number(it.used) || 0, chg = -used;
     const scrap = Number(it.scrap) || 0;
     const pl = Number(it.partlist) || 0;
@@ -2747,7 +2747,7 @@ function openHistoryJob(id) {
     const foot = adj
       ? `<div class="text-[11px] font-bold text-slate-600 flex justify-between"><span>เศษทิ้ง: ${scrap ? formatNum(scrap) + ' ซม.' : '-'}</span><span class="text-slate-400">หน่วย: ซม.</span></div>`
       : `<div class="text-[11px] font-bold flex justify-between items-center"><span class="${diffCls(d)} border rounded-lg px-2 py-0.5">ถ่ายรูป: ${sgn(d)} ซม.${pctTxt}</span><span class="text-slate-400">หน่วย: ซม.</span></div>`;
-    return `<div class="p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
+    return `<div class="p-3 ${ci % 2 ? 'bg-sky-50 border-sky-200' : 'bg-white border-slate-200'} border rounded-2xl space-y-2">
       <div class="flex justify-between items-center"><span class="font-extrabold text-sm text-blue-950">${esc(it.name)}</span><span class="text-xs font-bold text-slate-500">${esc(it.code)}</span></div>
       <div class="grid grid-cols-4 gap-1.5 text-center">
         <div class="bg-white border border-purple-300 rounded-lg py-1"><div class="text-[10px] font-bold text-purple-700">เบิก</div><div class="text-sm font-extrabold text-purple-900">${formatNum(Number(it.withdraw) || 0)}</div></div>
