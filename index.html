@@ -3063,6 +3063,13 @@ async function commitEdit() {
       keepDate: !keepChk.checked, user: who, by: who, note: isAdjE ? adjNoteE : '' });   // ติ๊ก = ใช้วันที่แก้ไข
     if (!j.ok) { hideBusy(); btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> ยืนยันการแก้ไข'; return uiAlert('แก้ไขไม่สำเร็จ:\n' + (j.message || j.error)); }
     const newId = j.groupId;
+    // ตัดเพิ่มในงานเดิม (ผ่านเส้นทางแก้ไข) ก็แจ้งไลน์ด้วย: ข้อความแสดงความคืบหน้าของงานทั้งหมดหลังแก้ไข
+    const eSnap = editTarget;
+    if (!isAdjE && eSnap) {
+      const notice = buildCutNotice({ jobCode: eSnap.jobCode, jobName: eSnap.jobName, pump: eSnap.pump, qty: eSnap.qty, month: eSnap.month,
+        items: items, prev: [], planRowId: eSnap.planRowId || '' });
+      if (notice) notifyLine(notice);
+    }
     clearJobPanel();
     switchTab('history');   // switchTab จะโหลดประวัติเอง และคำขอซ้ำจะรวมเป็นอันเดียว
     await Promise.all([loadHistory(), loadStock(), loadSummary()]);
