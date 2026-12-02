@@ -3221,7 +3221,8 @@ function cutPumpOf(name) {
 // ข้อความในรายการเลือกรุ่น: รหัส + ชื่อรุ่น + ปั๊ม (แยกให้เห็นเมื่อรหัสเดียวกันมีหลายปั๊ม)
 function cutLabelOf(name) {
   const pump = cutPumpOf(name);
-  const code = (cutGroups[name] && cutGroups[name].code) || '';
+  // ถ้าคอลัมน์รหัสว่าง ใช้เลขนำหน้าในชื่อรุ่น เช่น "1310116 - TRT600 ..."
+  const code = (cutGroups[name] && cutGroups[name].code) || ((String(name).match(/^\s*(\d{5,})\s*-/) || [])[1] || '');
   const base = String(name).replace(/^\s*\S+\s*-\s*/, '').replace(pump, '').replace(/\s+/g, ' ').trim();
   return [String(code).trim(), base, pump ? '· ' + pump : ''].filter(Boolean).join(' ');
 }
