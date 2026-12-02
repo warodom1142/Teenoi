@@ -1789,13 +1789,13 @@ async function pickPumpFor(code, current, section) {
   const multi = entries.length > 1;
   // ถ้า BOM แยกปั๊มไว้แล้ว ใช้ตามนั้นเสมอ / ถ้าไม่แยก: งาน Pretreatment ให้เลือก สามขา/สี่ขา (ไม่มีปั๊มปกติ/กาก)
   const isPre = entries.some(e => /pretreatment/i.test(String(e.name || '')));
-  const options = multi ? entries.map(e => e.pump) : (isPre ? ['ปั๊มสามขา', 'ปั๊มสี่ขา'] : ['ปั๊มปกติ', 'ปั๊มกาก']);
+  const options = multi ? entries.map(e => e.pump) : (isPre ? ['ปั๊มสามขา', 'ปั๊มคู่'] : ['ปั๊มปกติ', 'ปั๊มกาก']);
   const sel = document.createElement('select');
   sel.className = 'w-full p-2 border-2 border-blue-300 rounded-lg font-bold text-xs bg-white';
-  options.forEach(p => { const o = document.createElement('option'); o.value = p; o.textContent = p; if (p === current) o.selected = true; sel.appendChild(o); });
+  options.forEach(p => { const o = document.createElement('option'); o.value = p; o.textContent = p; if (p === current || (!current && p === 'ปั๊มทั่วไป / ไม่ระบุ')) o.selected = true; sel.appendChild(o); });
   const msg = multi ? `รหัส ${code} มีหลายปั๊ม เลือกปั๊มของงานนี้ (จะจำไว้กับแผน)` : `รหัส ${code} เลือกปั๊มของงานนี้ (จะจำไว้กับแผน)`;
   if (!(await uiDialog(msg, true, sel))) return null;
-  return sel.value;
+  return sel.value === 'ปั๊มทั่วไป / ไม่ระบุ' ? '' : sel.value;   // ปั๊มทั่วไปไม่ต้องเก็บไว้ในแผน
 }
 async function changePlanCode(i) {
   const code = await pickPlanCode();
@@ -2034,15 +2034,16 @@ async function openPlanJob(i) {
   if (!bomDatabase.length) return uiAlert('ยังโหลดข้อมูล BOM ไม่เสร็จ รอสักครู่แล้วลองใหม่');
   const entries = bomEntriesOf(r.code);
   if (!entries.length) return uiAlert(`ไม่พบรหัส ${r.code} ใน BOM\nกด "แก้ไข" เพื่อเปลี่ยนรหัสในแผน`);
-  let entry = r.pump ? entries.find(e => e.pump === r.pump) : null;   // มีปั๊มที่จำไว้แล้ว ไม่ต้องถามซ้ำ
-  if (!entry) entry = entries[0];
-  if (!entry || (!r.pump && entries.length > 1 && !isWaterCoolerJob(r.code, r.section))) {
+  // มีปั๊มที่จำไว้ใช้ตามนั้น / ไม่มีปั๊มในแผน = ปั๊มทั่วไป (ไม่ต้องระบุ) / ถ้าไม่มีปั๊มทั่วไปและหลายปั๊ม ให้เลือก
+  let entry = entries.find(e => e.pump === (r.pump || 'ปั๊มทั่วไป / ไม่ระบุ')) || (r.pump || entries.length === 1 ? entries[0] : null);
+  if (!entry && !isWaterCoolerJob(r.code, r.section)) {
     const sel = document.createElement('select');
     sel.className = 'w-full p-2 border-2 border-blue-300 rounded-lg font-bold text-xs bg-white';
     entries.forEach(e => { const o = document.createElement('option'); o.textContent = `ปั๊ม: ${e.pump}`; sel.appendChild(o); });
     if (!(await uiDialog(`งาน ${r.code} มีหลายปั๊ม เลือกปั๊ม`, true, sel))) return;
     entry = entries[sel.selectedIndex];
   }
+  if (!entry) entry = entries[0];
   // มีงานเดิมของแผนนี้ที่ยังตัดไม่ครบ -> เข้างานเดิม (รอบล่าสุด) เลย ไม่ถามซ้ำ
   const cands = mergeCandsFor(entry, r.id || '', r.qty);
   const target = cands.length ? cands.slice().sort((a, b) => (b._ts || 0) - (a._ts || 0))[0] : null;
