@@ -1918,8 +1918,12 @@ async function importPlanSeed() {
 function openPlanHistory(i) {
   const r = planRowsOf(planMonth)[i];
   if (!r) return;
-  const pumps = new Set(bomEntriesOf(r.code).map(e => e.pump));
-  const job = historyJobs.find(h => !h.cancelled && h.jobCode === String(r.code) && pumps.has(h.pump) && String(h.month || '') === String(planMonth) && Number(h.qty) === Number(r.qty) && (h.planRowId || '') === (r.id || ''));
+  // จับคู่ตามรหัส + เดือน (เทียบเดือนแบบ "11" กับ "2026-11" เป็นค่าเดียวกัน) แล้วเลือกรายการที่ตรงแถวแผนที่สุด
+  const mk = monthKeyNum(planMonth);
+  const pool = historyJobs.filter(h => !h.cancelled && h.jobCode === String(r.code) && monthKeyNum(h.month) === mk);
+  const sameRow = h => (h.planRowId || '') === (r.id || '');
+  const job = pool.find(h => sameRow(h) && Number(h.qty) === Number(r.qty)) || pool.find(sameRow)
+    || pool.find(h => Number(h.qty) === Number(r.qty)) || (pool.length === 1 ? pool[0] : null);
   if (!job) return uiAlert(`ไม่พบประวัติการตัดของ ${r.code}`);
   switchTab('history');
   openHistoryJob(job.id);
