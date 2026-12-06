@@ -243,8 +243,8 @@ html.dark .hist-plan-cancel{background:repeating-linear-gradient(-45deg,#1e293b 
   <div id="calcPane3" class="hidden space-y-3">
     <div class="space-y-2">
       <div class="p-2.5 bg-white border border-slate-200 rounded-xl">
-        <div class="text-xs font-extrabold text-slate-800 mb-1">1. วัสดุยาวเส้นละ</div>
-        <div class="text-sm font-extrabold text-violet-900">600 ซม. <span class="text-[10px] font-semibold text-slate-500">(คงที่)</span></div>
+        <label class="block text-xs font-extrabold text-slate-800 mb-1">1. สแตนเลสยาวเส้นละ (ซม.)</label>
+        <input type="text" id="cutStock" inputmode="decimal" oninput="cutSetField('stock', this.value)" placeholder="เช่น 600" class="w-full p-2 border border-slate-300 rounded-lg font-bold text-sm bg-white focus:outline-none focus:ring-2 focus:ring-violet-500">
       </div>
       <div class="p-2.5 bg-white border border-slate-200 rounded-xl">
         <label class="block text-xs font-extrabold text-slate-800 mb-1">2. ระยะใบตัด (ซม.)</label>
@@ -253,7 +253,7 @@ html.dark .hist-plan-cancel{background:repeating-linear-gradient(-45deg,#1e293b 
       </div>
       <div class="p-2.5 bg-white border border-slate-200 rounded-xl">
         <label class="block text-xs font-extrabold text-slate-800 mb-1">3. จำนวนตัว</label>
-        <input type="text" id="cutCount" inputmode="numeric" oninput="cutSetField('count', this.value)" placeholder="เช่น 1" class="w-full p-2 border border-slate-300 rounded-lg font-bold text-sm bg-white focus:outline-none focus:ring-2 focus:ring-violet-500">
+        <input type="text" id="cutCount" inputmode="numeric" oninput="cutSetField('count', this.value); cutUpdateTotals()" placeholder="เช่น 1" class="w-full p-2 border border-slate-300 rounded-lg font-bold text-sm bg-white focus:outline-none focus:ring-2 focus:ring-violet-500">
         <div class="text-[10px] font-semibold text-slate-500 mt-0.5">ทุกชิ้นส่วนในรายการคือ 1 ตัว ระบบจะคูณจำนวนตัวให้เอง</div>
       </div>
       <div class="p-2.5 bg-white border border-slate-200 rounded-xl">
@@ -2298,16 +2298,15 @@ function setCalcTab(n) {
 
 // ===== คำนวณตัดวัสดุ (ลดเศษ) หน่วย ซม. วัสดุยาวคงที่ 600 ซม. =====
 // ลำดับแถว = ลำดับการตัด (บนสุดตัดก่อน) ใส่ชิ้นลงเส้นตามลำดับนี้ ถ้ายังไม่เคยสลับเอง จะเรียงยาวสุดก่อน
-const CUT_STOCK_CM = 600;
 const CUT_COLORS = ['#9ecbef', '#f5dfb0', '#a8dcd8', '#c9b8f0', '#f4c79b', '#f2c4d7', '#c5e6a6'];
 let cutState = null;
 function cutLoad() {
   if (cutState) return cutState;
   try {
     const v = JSON.parse(localStorage.getItem('bomcal_cutcalc2') || 'null');
-    if (v && Array.isArray(v.rows)) { if (v.count === undefined) v.count = '1'; cutState = v; return cutState; }
+    if (v && Array.isArray(v.rows)) { if (v.count === undefined) v.count = '1'; if (v.stock === undefined) v.stock = '600'; cutState = v; return cutState; }
   } catch (e) {}
-  cutState = { kerf: '0.3', count: '1', rows: [{ len: '', qty: '1' }], manual: false };
+  cutState = { stock: '600', kerf: '0.3', count: '1', rows: [{ len: '', qty: '1' }], manual: false };
   return cutState;
 }
 function cutSave() { try { localStorage.setItem('bomcal_cutcalc2', JSON.stringify(cutState)); } catch (e) {} }
@@ -2317,6 +2316,7 @@ function cutMult() { return Math.max(1, Math.floor(cutNumOf(cutLoad().count)) ||
 
 function renderCutCalc() {
   const st = cutLoad();
+  document.getElementById('cutStock').value = st.stock;
   document.getElementById('cutKerf').value = st.kerf;
   document.getElementById('cutCount').value = st.count;
   renderCutRows();
@@ -2333,10 +2333,13 @@ function renderCutRows() {
       <input type="text" inputmode="decimal" value="${esc(r.len)}" placeholder="ยาว (ซม.)" oninput="cutSetRow(${i}, 'len', this.value)" onchange="cutRowChanged()" class="flex-1 min-w-0 p-2 border border-slate-300 rounded-lg font-bold text-sm bg-white">
       <span class="text-xs font-bold text-slate-500">×</span>
       <input type="text" inputmode="numeric" value="${esc(r.qty)}" placeholder="จำนวน" oninput="cutSetRow(${i}, 'qty', this.value)" onchange="cutRowChanged()" class="w-16 p-2 border border-slate-300 rounded-lg font-bold text-sm text-center bg-white">
+      <span id="cutTot${i}" class="w-16 text-center text-[11px] font-extrabold text-violet-900 whitespace-nowrap">${esc(cutTotText(r))}</span>
       <button type="button" onclick="cutDelRow(${i})" class="w-9 h-9 rounded-lg bg-rose-100 text-rose-600" aria-label="ลบ"><i class="fa-solid fa-trash-can"></i></button>
     </div>`).join('');
 }
-function cutSetRow(i, f, v) { cutLoad().rows[i][f] = v; cutSave(); renderCutResult(); }
+function cutTotText(r) { const n = Math.floor(cutNumOf(r.qty)) * cutMult(); return n > 0 ? `= ${n} ท่อน` : '-'; }
+function cutUpdateTotals() { cutLoad().rows.forEach((r, i) => { const el = document.getElementById('cutTot' + i); if (el) el.textContent = cutTotText(r); }); }
+function cutSetRow(i, f, v) { cutLoad().rows[i][f] = v; cutSave(); cutUpdateTotals(); renderCutResult(); }
 // เปลี่ยนความยาว/จำนวนแล้ว (ตอนออกจากช่องกรอก): ถ้ายังไม่เคยสลับลำดับเอง ให้เรียงยาวสุดก่อนใหม่
 function cutRowChanged() { if (!cutLoad().manual) cutSortOnly(); renderCutRows(); renderCutResult(); }
 function cutSortOnly() {
@@ -2367,15 +2370,16 @@ async function cutReset() {
 // จัดชิ้นลงเส้นตามลำดับแถว (ชิ้นบนสุดลงก่อน) ใส่ได้ถ้า ชิ้น + ระยะตัด ยังไม่เกิน 600 ซม. (คูณจำนวนตัวแล้ว)
 function cutCompute() {
   const st = cutLoad();
-  const stockMm = CUT_STOCK_CM, kerf = cutNumOf(st.kerf), mult = cutMult();
-  const out = { stock: CUT_STOCK_CM, kerf, mult, bars: [], groups: [], totalPieces: 0, totalLen: 0, totalStock: 0, totalLeft: 0, errors: [] };
+  const stockMm = cutNumOf(st.stock), kerf = cutNumOf(st.kerf), mult = cutMult();
+  const out = { stock: stockMm, kerf, mult, bars: [], groups: [], totalPieces: 0, totalLen: 0, totalStock: 0, totalLeft: 0, errors: [] };
+  if (!stockMm) { out.errors.push('กรอกความยาวสแตนเลสยาวเส้นละ'); return out; }
   const pieces = [];
   st.rows.forEach((r, i) => {
     const L = cutNumOf(r.len), q = Math.floor(cutNumOf(r.qty));
     if (!L && !q) return;
     if (!L) { out.errors.push(`ชิ้นส่วนลำดับ ${i + 1}: ยังไม่ได้กรอกความยาว`); return; }
     if (!q) { out.errors.push(`ชิ้นส่วนลำดับ ${i + 1}: ยังไม่ได้กรอกจำนวน`); return; }
-    if (L + kerf > stockMm) { out.errors.push(`ชิ้นส่วนลำดับ ${i + 1}: ยาว ${cutDisp(L)} ซม. ยาวเกิน ${CUT_STOCK_CM} ซม.`); return; }
+    if (L + kerf > stockMm) { out.errors.push(`ชิ้นส่วนลำดับ ${i + 1}: ยาว ${cutDisp(L)} ซม. ยาวเกิน ${cutDisp(stockMm)} ซม.`); return; }
     for (let k = 0; k < q * mult; k++) pieces.push(L);
   });
   if (out.errors.length) return out;
@@ -2395,9 +2399,9 @@ function cutCompute() {
   out.totalLeft = out.totalStock - out.totalLen - kerf * pieces.length;
   return out;
 }
-function cutBarHtml(bar, colorOf) {
+function cutBarHtml(bar, colorOf, stock) {
   const segs = bar.items.map(p => {
-    const share = p / CUT_STOCK_CM;
+    const share = p / stock;
     return `<div title="${cutDisp(p)} ซม." class="h-full flex items-center justify-center overflow-hidden border-r border-slate-500/40 text-[10px] font-extrabold text-slate-800" style="width:${(share * 100).toFixed(3)}%;background:${colorOf(p)}">${share >= 0.08 ? cutDisp(p) : ''}</div>`;
   }).join('');
   return `<div class="flex h-7 rounded-md overflow-hidden border border-slate-400 bg-white">${segs}<div class="h-full flex-1 bg-slate-100" style="min-width:0"></div></div>`;
@@ -2419,7 +2423,7 @@ function renderCutResult() {
   const colorOf = p => CUT_COLORS[distinct.indexOf(p) % CUT_COLORS.length];
   const pctLeft = r.totalStock > 0 ? Math.round((r.totalLeft / r.totalStock) * 1000) / 10 : 0;
   const tiles = [
-    ['วัสดุที่ต้องใช้', `${r.bars.length} เส้น`, `ยาวเส้นละ ${CUT_STOCK_CM} ซม.`],
+    ['วัสดุที่ต้องใช้', `${r.bars.length} เส้น`, `ยาวเส้นละ ${cutDisp(r.stock)} ซม.`],
     ['ชิ้นส่วนรวม', `${r.totalPieces} ชิ้น`, `สำหรับ ${r.mult} ตัว`],
     ['ความยาวชิ้นส่วนรวม', `${cutDisp(r.totalLen)} ซม.`, ''],
     ['เศษเหลือรวม', `${cutDisp(r.totalLeft)} ซม.`, `${formatNum(pctLeft)}% ของวัสดุทั้งหมด`]
@@ -2432,13 +2436,13 @@ function renderCutResult() {
     g.bar.items.forEach(p => counts.set(p, (counts.get(p) || 0) + 1));
     const pat = [...counts.entries()].sort((a, b) => b[0] - a[0]).map(([p, n]) => `${n} x ${cutDisp(p)} ซม.`).join(' + ');
     const seq = g.bar.items.map(p => cutDisp(p)).join(' → ');
-    const left = CUT_STOCK_CM - g.bar.used, kerfUse = g.bar.items.length * r.kerf;
+    const left = r.stock - g.bar.used, kerfUse = g.bar.items.length * r.kerf;
     const title = g.count > 1 ? `สแตนเลส เส้นที่ #${g.from + 1}–#${g.from + g.count} (${g.count} เส้น เหมือนกัน)` : `สแตนเลส เส้นที่ #${g.from + 1}`;
     return `<div class="p-3 bg-white border border-slate-200 rounded-2xl space-y-2">
       <div class="text-xs font-extrabold text-slate-800">${title}</div>
       <div class="text-[11px] font-bold text-slate-700">${pat}</div>
       <div class="text-[11px] font-semibold text-slate-500">ลำดับตัด: ${seq} ซม.</div>
-      ${cutBarHtml(g.bar, colorOf)}
+      ${cutBarHtml(g.bar, colorOf, r.stock)}
       <div class="flex justify-between text-[11px] font-bold"><span class="text-blue-700">ใช้ระยะการตัด : ${cutDisp(kerfUse)} ซม.</span><span class="text-emerald-700">เหลือ : ${cutDisp(left)} ซม.</span></div>
     </div>`;
   }).join('');
@@ -2465,10 +2469,10 @@ function calcCanvas() {
   g.fillStyle = '#0c4a6e'; g.font = `700 22px ${FONT}`;
   g.fillText('ผลการคำนวณตัดวัสดุ', PAD, PAD);
   g.fillStyle = '#475569'; g.font = `600 14px ${FONT}`;
-  g.fillText(`วันที่ ${todayStr()} · วัสดุยาวเส้นละ ${CUT_STOCK_CM} ซม. · ระยะใบตัด ${cutLoad().kerf} ซม. · ${r.mult} ตัว`, PAD, PAD + 30);
+  g.fillText(`วันที่ ${todayStr()} · สแตนเลสยาวเส้นละ ${cutDisp(r.stock)} ซม. · ระยะใบตัด ${cutLoad().kerf} ซม. · ${r.mult} ตัว`, PAD, PAD + 30);
   const pctLeft = r.totalStock > 0 ? Math.round((r.totalLeft / r.totalStock) * 1000) / 10 : 0;
   const tiles = [
-    ['วัสดุที่ต้องใช้', `${r.bars.length} เส้น`, `ยาวเส้นละ ${CUT_STOCK_CM} ซม.`],
+    ['วัสดุที่ต้องใช้', `${r.bars.length} เส้น`, `ยาวเส้นละ ${cutDisp(r.stock)} ซม.`],
     ['ชิ้นส่วนรวม', `${r.totalPieces} ชิ้น`, `สำหรับ ${r.mult} ตัว`],
     ['ความยาวชิ้นส่วนรวม', `${cutDisp(r.totalLen)} ซม.`, ''],
     ['เศษเหลือรวม', `${cutDisp(r.totalLeft)} ซม.`, `${formatNum(pctLeft)}% ของวัสดุทั้งหมด`]
@@ -2497,7 +2501,7 @@ function calcCanvas() {
     let x = bx;
     const by = gy + 70, bh = 26;
     gr.bar.items.forEach(p => {
-      const w = (p / CUT_STOCK_CM) * bw;
+      const w = (p / r.stock) * bw;
       g.fillStyle = colorOf(p); g.fillRect(x, by, w, bh);
       g.strokeStyle = '#64748b'; g.strokeRect(x + 0.5, by + 0.5, w - 1, bh - 1);
       if (w >= 40) { g.fillStyle = '#1e293b'; g.font = `700 11px ${FONT}`; g.textAlign = 'center'; g.fillText(cutDisp(p), x + w / 2, by + 8); g.textAlign = 'left'; }
@@ -2505,7 +2509,7 @@ function calcCanvas() {
     });
     const lw = bx + bw - x;
     if (lw > 0) { g.fillStyle = '#f1f5f9'; g.fillRect(x, by, lw, bh); g.strokeStyle = '#64748b'; g.strokeRect(x + 0.5, by + 0.5, lw - 1, bh - 1); }
-    const kerfUse = gr.bar.items.length * r.kerf, left = CUT_STOCK_CM - gr.bar.used;
+    const kerfUse = gr.bar.items.length * r.kerf, left = r.stock - gr.bar.used;
     g.font = `700 12px ${FONT}`;
     g.fillStyle = '#1d4ed8'; g.fillText(`ใช้ระยะการตัด : ${cutDisp(kerfUse)} ซม.`, bx, gy + 102);
     g.fillStyle = '#047857'; g.textAlign = 'right'; g.fillText(`เหลือ : ${cutDisp(left)} ซม.`, bx + bw, gy + 102); g.textAlign = 'left';
