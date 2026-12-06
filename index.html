@@ -2402,19 +2402,16 @@ function cutCompute() {
   out.totalLeft = out.totalStock - out.totalLen - kerf * pieces.length;
   return out;
 }
-// ข้อความสรุปรูปแบบของเส้น เช่น "2 x 130 ซม. (กล่อง 1" ของ 229 12Q)"
+// หัวข้อของเส้น: ชื่อชิ้นส่วนที่อยู่บนเส้นนั้น (ไม่รวมขนาด)
 function cutPatternOf(bar) {
-  const counts = new Map();
-  bar.items.forEach(x => { const k = x.len + '|' + x.name; counts.set(k, (counts.get(k) || 0) + 1); });
-  return [...counts.entries()].sort((a, b) => Number(b[0].split('|')[0]) - Number(a[0].split('|')[0]))
-    .map(([k, n]) => { const [len, name] = k.split('|'); return `${n} x ${cutDisp(Number(len))} ซม.${name ? ` (${name})` : ''}`; }).join(' + ');
+  return [...new Set(bar.items.map(x => x.name).filter(Boolean))].join(' + ');
 }
 function cutBarHtml(bar, colorOf, stock) {
   const segs = bar.items.map(x => {
     const share = x.len / stock;
-    return `<div title="${esc(cutDisp(x.len))} ซม.${x.name ? ' ' + esc(x.name) : ''}" class="h-full flex items-center justify-center overflow-hidden border-r border-slate-500/40 text-[10px] font-extrabold text-slate-800" style="width:${(share * 100).toFixed(3)}%;background:${colorOf(x.len)}">${share >= 0.08 ? cutDisp(x.len) : ''}</div>`;
+    return `<div title="${esc(cutDisp(x.len))} ซม.${x.name ? ' ' + esc(x.name) : ''}" class="h-full flex items-center justify-center overflow-hidden border-r border-slate-500/40 text-sm font-black text-slate-900" style="width:${(share * 100).toFixed(3)}%;background:${colorOf(x.len)}">${share >= 0.06 ? cutDisp(x.len) : ''}</div>`;
   }).join('');
-  return `<div class="flex h-7 rounded-md overflow-hidden border border-slate-400 bg-white">${segs}<div class="h-full flex-1 bg-slate-100" style="min-width:0"></div></div>`;
+  return `<div class="flex h-10 rounded-md overflow-hidden border border-slate-400 bg-white">${segs}<div class="h-full flex-1 bg-slate-100" style="min-width:0"></div></div>`;
 }
 function renderCutResult() {
   const box = document.getElementById('cutCalcResult');
@@ -2465,7 +2462,7 @@ function calcCanvas() {
   const S = 2, W = 720, PAD = 24, TW = W - PAD * 2;
   const distinct = [...new Set(r.bars.flatMap(b => b.items.map(x => x.len)))].sort((a, b) => b - a);
   const colorOf = p => CUT_COLORS[distinct.indexOf(p) % CUT_COLORS.length];
-  const TILE_H = 62, GROUP_H = 126, GAP = 12;
+  const TILE_H = 62, GROUP_H = 138, GAP = 12;
   const y0 = PAD + 60, y1 = y0 + TILE_H * 2 + 10 + 14;
   const H = y1 + r.groups.length * (GROUP_H + GAP) + PAD;
   const c = document.createElement('canvas');
@@ -2505,20 +2502,20 @@ function calcCanvas() {
     g.fillStyle = '#334155'; g.font = `600 13px ${FONT}`; g.fillText(pat, bx, gy + 30);
     g.fillStyle = '#64748b'; cutFitFont(g, seq, bw, 12, 9, 500); g.fillText(seq, bx, gy + 50);
     let x = bx;
-    const by = gy + 70, bh = 26;
+    const by = gy + 70, bh = 36;
     gr.bar.items.forEach(it => {
       const w = (it.len / r.stock) * bw;
       g.fillStyle = colorOf(it.len); g.fillRect(x, by, w, bh);
       g.strokeStyle = '#64748b'; g.strokeRect(x + 0.5, by + 0.5, w - 1, bh - 1);
-      if (w >= 40) { g.fillStyle = '#1e293b'; g.font = `700 11px ${FONT}`; g.textAlign = 'center'; g.fillText(cutDisp(it.len), x + w / 2, by + 8); g.textAlign = 'left'; }
+      if (w >= 30) { g.fillStyle = '#0f172a'; g.font = `800 15px ${FONT}`; g.textAlign = 'center'; g.fillText(cutDisp(it.len), x + w / 2, by + 8); g.textAlign = 'left'; }
       x += w;
     });
     const lw = bx + bw - x;
     if (lw > 0) { g.fillStyle = '#f1f5f9'; g.fillRect(x, by, lw, bh); g.strokeStyle = '#64748b'; g.strokeRect(x + 0.5, by + 0.5, lw - 1, bh - 1); }
     const kerfUse = gr.bar.items.length * r.kerf, left = r.stock - gr.bar.used;
     g.font = `700 12px ${FONT}`;
-    g.fillStyle = '#1d4ed8'; g.fillText(`ใช้ระยะการตัด : ${cutDisp(kerfUse)} ซม.`, bx, gy + 102);
-    g.fillStyle = '#047857'; g.textAlign = 'right'; g.fillText(`เหลือ : ${cutDisp(left)} ซม.`, bx + bw, gy + 102); g.textAlign = 'left';
+    g.fillStyle = '#1d4ed8'; g.fillText(`ใช้ระยะการตัด : ${cutDisp(kerfUse)} ซม.`, bx, gy + 114);
+    g.fillStyle = '#047857'; g.textAlign = 'right'; g.fillText(`เหลือ : ${cutDisp(left)} ซม.`, bx + bw, gy + 114); g.textAlign = 'left';
   });
   return c;
 }
@@ -3640,44 +3637,47 @@ function cutDisplay(name) {
 
 // ===== ดึงค่าจากรายการตัดไปคำนวณตัดวัสดุ (ทีละประเภท ต่อ 1 ตัว) =====
 const CUT_KIND_LABEL = { box: 'กล่อง', angle: 'ฉาก', flat: 'แฟลต', sheet: 'แผ่น', other: 'อื่นๆ' };
-function cutRenderPullBox(name) {
-  const box = document.getElementById('cutPullBox');
-  const group = cutGroups[name];
-  if (!group) { box.classList.add('hidden'); return; }
-  const kinds = {};
-  group.rows.forEach(r => { if (cutNumOf(r['ขนาด (cm)']) > 0) { const k = cutTypeKind(r['ชนิด']); kinds[k] = (kinds[k] || 0) + 1; } });
-  const chips = ['box', 'angle', 'flat', 'sheet', 'other'].filter(k => kinds[k]).map(k => {
-    const s = CUT_TYPE_STYLE[k];
-    return `<button type="button" onclick="cutPullKind('${k}')" class="px-3 py-2 rounded-lg text-xs font-extrabold border" style="color:${s.color};background:${s.bg};border-color:${s.border}"><i class="fa-solid fa-file-import"></i> ดึง${CUT_KIND_LABEL[k]} (${kinds[k]} แถว)</button>`;
-  }).join('');
-  box.innerHTML = `<div class="text-xs font-extrabold text-violet-900">ดึงไปคำนวณตัดวัสดุ (ต่อ 1 ตัว) เลือกทีละประเภท</div>
-    <div class="flex flex-wrap gap-1.5">${chips || '<span class="text-xs text-slate-500">ไม่มีแถวที่ดึงได้</span>'}</div>`;
-  box.classList.remove('hidden');
-}
+let cutPullOpts = [];
 // ชื่อรุ่นแบบสั้น ตัดรหัสและปั๊มออก เช่น "1307229 - RO 12Q สิทธิยนต์ ปั้มกาก" -> "RO 12Q สิทธิยนต์"
 function cutModelShort(name) {
   const pump = cutPumpOf(name);
   return String(name || '').replace(/^\s*\S+\s*-\s*/, '').replace(pump, '').replace(/\s+/g, ' ').trim();
 }
-async function cutPullKind(kind) {
-  const name = (document.getElementById('cutModelName').textContent || '').trim();
+// ปุ่มดึงแยกตามชิ้นส่วน BOM (เช่น กล่อง 2" กับ กล่อง 1.5" แยกกัน ไม่รวมกัน)
+function cutRenderPullBox(name) {
+  const box = document.getElementById('cutPullBox');
   const group = cutGroups[name];
-  if (!group) return uiAlert('กรุณาเลือกรุ่นก่อน');
+  if (!group) { box.classList.add('hidden'); return; }
   const short = cutModelShort(name);
-  const rows = group.rows.filter(r => cutTypeKind(r['ชนิด']) === kind && cutNumOf(r['ขนาด (cm)']) > 0)
-    .map(r => {
-      const part = r['BOM'] || r['ชนิด'] || '';
-      return { len: String(cutNumOf(r['ขนาด (cm)'])), qty: String(cutNumOf(r['จำนวน']) || 1), name: [part, short ? 'ของ ' + short : ''].filter(Boolean).join(' ') };
-    });
-  if (!rows.length) return uiAlert(`ไม่มีแถว${CUT_KIND_LABEL[kind]}ที่ดึงได้`);
+  const map = new Map();
+  group.rows.forEach(r => {
+    const len = cutNumOf(r['ขนาด (cm)']);
+    if (!len) return;
+    const part = r['BOM'] || r['ชนิด'] || '';
+    const key = part;
+    if (!map.has(key)) map.set(key, { part, kind: cutTypeKind(r['ชนิด']), rows: [] });
+    map.get(key).rows.push({ len: String(len), qty: String(cutNumOf(r['จำนวน']) || 1), name: [part, short ? 'ของ ' + short : ''].filter(Boolean).join(' ') });
+  });
+  cutPullOpts = [...map.values()];
+  const chips = cutPullOpts.map((o, idx) => {
+    const sty = CUT_TYPE_STYLE[o.kind] || CUT_TYPE_STYLE.other;
+    return `<button type="button" onclick="cutPullPart(${idx})" class="px-3 py-2 rounded-lg text-xs font-extrabold border" style="color:${sty.color};background:${sty.bg};border-color:${sty.border}"><i class="fa-solid fa-file-import"></i> ดึง ${esc(o.part || 'ไม่ระบุ')} (${o.rows.length} แถว)</button>`;
+  }).join('');
+  box.innerHTML = `<div class="text-xs font-extrabold text-violet-900">ดึงไปคำนวณตัดวัสดุ (ต่อ 1 ตัว) เลือกทีละชิ้นส่วน</div>
+    <div class="flex flex-wrap gap-1.5">${chips || '<span class="text-xs text-slate-500">ไม่มีแถวที่ดึงได้</span>'}</div>`;
+  box.classList.remove('hidden');
+}
+async function cutPullPart(idx) {
+  const opt = cutPullOpts[idx];
+  if (!opt || !opt.rows.length) return uiAlert('ไม่มีแถวที่ดึงได้');
   const st = cutLoad();
   const filled = st.rows.some(r => cutNumOf(r.len) > 0);
-  if (filled && !(await uiDialog('แทนที่ชิ้นส่วนเดิมในหน้าตัดวัสดุด้วยค่านี้?', true))) return;
-  st.rows = rows; st.manual = false;
+  if (filled && !(await uiDialog(`แทนที่ชิ้นส่วนเดิมในหน้าตัดวัสดุด้วย ${opt.part} ?`, true))) return;
+  st.rows = opt.rows.map(r => ({ ...r })); st.manual = false;
   cutSortOnly(); cutSave();
   switchTab('calc');
   setCalcTab(3);
-  toast(`ดึง${CUT_KIND_LABEL[kind]} ${rows.length} ชิ้นส่วนแล้ว`);
+  toast(`ดึง ${opt.part} ${opt.rows.length} แถวแล้ว`);
 }
 
 
