@@ -149,6 +149,13 @@ html.dark .hist-plan-cancel{background:repeating-linear-gradient(-45deg,#1e293b 
 .sum-table th:first-child,.sum-table td.nm{text-align:left}
 .sum-table.sum-fit{min-width:0}
 .split-table th{font-size:13px}
+.cut-print-only{display:none}
+@media print{
+  body *{visibility:hidden}
+  #cutPrintArea,#cutPrintArea *{visibility:visible}
+  #cutPrintArea{display:block!important;position:absolute;left:0;top:0;width:100%;padding:12px;background:#fff;color:#000}
+  #cutPrintArea .cut-print-head{margin-bottom:8px;font-size:12px}
+}
 
 </style>
 </head>
@@ -179,9 +186,10 @@ html.dark .hist-plan-cancel{background:repeating-linear-gradient(-45deg,#1e293b 
 <!-- คำนวณ -->
 <div id="pageCalc" class="page space-y-3">
   <div class="text-center py-0.5"><span class="inline-block border-2 border-red-700 bg-white px-5 py-0.5 rounded-full font-bold text-base">คำนวณเหล็กตามงาน</span></div>
-  <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-2xl border border-slate-200">
+  <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-2xl border border-slate-200">
     <button id="calcTab1" type="button" onclick="setCalcTab(1)" class="py-2.5 rounded-xl font-extrabold text-sm bg-white text-slate-900 shadow-sm"><i class="fa-solid fa-calculator"></i> คำนวณ</button>
     <button id="calcTab2" type="button" onclick="setCalcTab(2)" class="py-2.5 rounded-xl font-extrabold text-sm text-slate-500"><i class="fa-solid fa-scale-balanced"></i> แบ่งสัดส่วน</button>
+    <button id="calcTab3" type="button" onclick="setCalcTab(3)" class="py-2.5 rounded-xl font-extrabold text-sm text-slate-500"><i class="fa-solid fa-scissors"></i> ตัดวัสดุ</button>
   </div>
   <div id="calcPane1" class="space-y-3">
 
@@ -238,6 +246,30 @@ html.dark .hist-plan-cancel{background:repeating-linear-gradient(-45deg,#1e293b 
   <div id="custDoneWrap" class="hidden mb-2"><button type="button" id="custDoneBtn" onclick="toggleCustDone()" class="w-full py-2.5 font-bold text-sm rounded-xl"></button></div>
   <button type="button" onclick="resetCalcForm()" class="w-full py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs rounded-xl"><i class="fa-solid fa-rotate-left"></i> รีเซ็ตตัวเลขทั้งหมด</button>
 
+  </div>
+  <div id="calcPane3" class="hidden space-y-3">
+    <div class="p-3 bg-violet-50 border border-violet-200 rounded-xl space-y-3">
+      <div class="text-xs font-extrabold text-violet-900"><i class="fa-solid fa-scissors"></i> คำนวณตัดวัสดุ ลดเศษ (หน่วย ซม.)</div>
+      <div class="p-2 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-700">1. วัสดุยาวเส้นละ <span class="text-violet-900">600 ซม.</span> (คงที่)</div>
+      <div>
+        <label class="block text-xs font-extrabold text-slate-800 mb-1">2. ระยะใบตัด (ซม.)</label>
+        <input type="text" id="cutKerf" inputmode="decimal" oninput="cutSetField('kerf', this.value)" placeholder="เช่น 0.3" class="w-full p-2 border border-slate-300 rounded-lg font-bold text-sm bg-white focus:outline-none focus:ring-2 focus:ring-violet-500">
+        <div class="text-[10px] font-semibold text-slate-500 mt-0.5">ใบตัดไฟเบอร์ทั่วไปประมาณ 0.3 ซม. (3 มม.) คิดทุกครั้งที่ตัด 1 ชิ้น</div>
+      </div>
+      <div>
+        <div class="text-xs font-extrabold text-slate-800">3. ชิ้นส่วนที่ต้องการตัด <span class="text-slate-500">(รายการบนสุด = ตัดก่อน)</span></div>
+        <div class="text-[10px] font-semibold text-slate-500 mb-1">ครั้งแรกเรียงยาวสุดก่อน กดลูกศรเพื่อเปลี่ยนลำดับ</div>
+        <div id="cutRows" class="space-y-2"></div>
+        <div class="grid grid-cols-3 gap-2 mt-2">
+          <button type="button" onclick="cutAddRow()" class="py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg text-xs font-bold"><i class="fa-solid fa-plus"></i> เพิ่มชิ้น</button>
+          <button type="button" onclick="cutSortRows()" class="py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold"><i class="fa-solid fa-arrow-down-wide-short"></i> ยาวสุดก่อน</button>
+          <button type="button" onclick="cutReset()" class="py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-xs font-bold"><i class="fa-solid fa-rotate-left"></i> ล้างทั้งหมด</button>
+        </div>
+      </div>
+    </div>
+    <div id="cutCalcResult" class="space-y-3"></div>
+    <button type="button" onclick="printCutCalc()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-sm"><i class="fa-solid fa-file-pdf"></i> บันทึกเป็น PDF / พิมพ์</button>
+    <div id="cutPrintArea" class="cut-print-only"></div>
   </div>
   <div id="calcPane2" class="hidden space-y-3">
     <div id="splitBox" class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl space-y-3">
@@ -371,10 +403,11 @@ html.dark .hist-plan-cancel{background:repeating-linear-gradient(-45deg,#1e293b 
   <div id="cutInfoCard" class="hidden p-2.5 bg-sky-50 border-l-4 border-sky-600 rounded-lg font-bold text-sky-900" style="font-size:13.8px">📦 รุ่นที่พบ: <span id="cutModelName"></span> <span id="cutPumpTag" class="hidden ml-1 px-2 py-0.5 rounded-full bg-sky-600 text-white text-xs font-bold"></span></div>
   <div id="cutImagePreview" class="hidden text-center"><img id="cutProdImage" src="" alt="แบบวาดสินค้า" class="inline-block max-w-[180px] rounded-md border border-slate-300 bg-white p-1" onerror="this.style.display='none'"></div>
   <div class="overflow-hidden rounded-xl border border-slate-300 bg-white"><div id="cutResults"></div></div>
-  <button id="cutCopyBtn" type="button" onclick="cutCopyImage()" class="hidden w-full py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm rounded-xl"><i class="fa-regular fa-image"></i> คัดลอกตารางเป็นรูปภาพ</button>
 <div id="cutShareRow" class="hidden grid grid-cols-2 gap-2">
-  <button type="button" onclick="cutShareImage()" class="py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm rounded-xl"><i class="fa-solid fa-share-nodes"></i> แชร์รูป</button>
-  <button type="button" onclick="cutSaveImage()" class="py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl"><i class="fa-solid fa-download"></i> บันทึกรูป</button>
+  <button id="cutCopyBtn" type="button" onclick="cutCopyImage()" class="py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-xl"><i class="fa-regular fa-image"></i> คัดลอกตาราง</button>
+  <button type="button" onclick="cutShareImage()" class="py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl"><i class="fa-solid fa-share-nodes"></i> แชร์รูป</button>
+  <button type="button" onclick="cutSaveImage()" class="py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl"><i class="fa-solid fa-download"></i> บันทึกรูป</button>
+  <button type="button" onclick="cutSharePdf()" class="py-2.5 bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs rounded-xl"><i class="fa-solid fa-file-pdf"></i> แชร์เป็น PDF</button>
 </div>
 </div>
 
@@ -2249,15 +2282,167 @@ function openPlanImport() {
 // สัดส่วนของแต่ละโค้ด = จำนวนชิ้นของโค้ดนั้น ÷ จำนวนชิ้นรวมทั้งหมด แล้วแบ่ง เบิก/คืน/ทิ้ง ตามสัดส่วนนั้น
 let splitRows = [{ code: '', pcs: '' }];
 function setCalcTab(n) {
-  const on = n === 2;
-  document.getElementById('calcPane1').classList.toggle('hidden', on);
-  document.getElementById('calcPane2').classList.toggle('hidden', !on);
-  const a = document.getElementById('calcTab1'), b = document.getElementById('calcTab2');
   const act = 'bg-white text-slate-900 shadow-sm', idle = 'text-slate-500';
-  a.className = `py-2.5 rounded-xl font-extrabold text-sm ${on ? idle : act}`;
-  b.className = `py-2.5 rounded-xl font-extrabold text-sm ${on ? act : idle}`;
-  if (on) renderSplitRows();
+  [1, 2, 3].forEach(k => {
+    document.getElementById('calcPane' + k).classList.toggle('hidden', k !== n);
+    document.getElementById('calcTab' + k).className = `py-2.5 rounded-xl font-extrabold text-sm ${k === n ? act : idle}`;
+  });
+  if (n === 2) renderSplitRows();
+  if (n === 3) renderCutCalc();
 }
+
+// ===== คำนวณตัดวัสดุ (ลดเศษ) หน่วย ซม. วัสดุยาวคงที่ 600 ซม. =====
+// ลำดับแถว = ลำดับการตัด (บนสุดตัดก่อน) ใส่ชิ้นลงเส้นตามลำดับนี้ ถ้ายังไม่เคยสลับเอง จะเรียงยาวสุดก่อน
+const CUT_STOCK_CM = 600;
+const CUT_COLORS = ['#9ecbef', '#f5dfb0', '#a8dcd8', '#c9b8f0', '#f4c79b', '#f2c4d7', '#c5e6a6'];
+let cutState = null;
+function cutLoad() {
+  if (cutState) return cutState;
+  try { const v = JSON.parse(localStorage.getItem('bomcal_cutcalc2') || 'null'); if (v && Array.isArray(v.rows)) { cutState = v; return cutState; } } catch (e) {}
+  cutState = { kerf: '0.3', rows: [{ len: '', qty: '1' }], manual: false };
+  return cutState;
+}
+function cutSave() { try { localStorage.setItem('bomcal_cutcalc2', JSON.stringify(cutState)); } catch (e) {} }
+function cutNumOf(v) { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return isFinite(n) && n > 0 ? n : 0; }
+function cutDisp(cm) { return formatNum(Math.round(cm * 100) / 100); }
+
+function renderCutCalc() {
+  const st = cutLoad();
+  document.getElementById('cutKerf').value = st.kerf;
+  renderCutRows();
+  renderCutResult();
+}
+function renderCutRows() {
+  const st = cutLoad(), last = st.rows.length - 1;
+  document.getElementById('cutRows').innerHTML = st.rows.map((r, i) => `<div class="flex items-center gap-1">
+      <span class="w-5 text-center text-xs font-extrabold text-slate-500">${i + 1}</span>
+      <div class="flex flex-col gap-0.5">
+        <button type="button" onclick="cutMoveRow(${i}, -1)" ${i === 0 ? 'disabled' : ''} class="w-8 h-5 rounded bg-blue-600 text-white text-[10px] disabled:bg-slate-200 disabled:text-slate-400" aria-label="เลื่อนขึ้น"><i class="fa-solid fa-chevron-up"></i></button>
+        <button type="button" onclick="cutMoveRow(${i}, 1)" ${i === last ? 'disabled' : ''} class="w-8 h-5 rounded bg-blue-600 text-white text-[10px] disabled:bg-slate-200 disabled:text-slate-400" aria-label="เลื่อนลง"><i class="fa-solid fa-chevron-down"></i></button>
+      </div>
+      <input type="text" inputmode="decimal" value="${esc(r.len)}" placeholder="ยาว (ซม.)" oninput="cutSetRow(${i}, 'len', this.value)" onchange="cutRowChanged()" class="flex-1 min-w-0 p-2 border border-slate-300 rounded-lg font-bold text-sm bg-white">
+      <span class="text-xs font-bold text-slate-500">×</span>
+      <input type="text" inputmode="numeric" value="${esc(r.qty)}" placeholder="จำนวน" oninput="cutSetRow(${i}, 'qty', this.value)" onchange="cutRowChanged()" class="w-16 p-2 border border-slate-300 rounded-lg font-bold text-sm text-center bg-white">
+      <button type="button" onclick="cutDelRow(${i})" class="w-9 h-9 rounded-lg bg-rose-100 text-rose-600" aria-label="ลบ"><i class="fa-solid fa-trash-can"></i></button>
+    </div>`).join('');
+}
+function cutSetRow(i, f, v) { cutLoad().rows[i][f] = v; cutSave(); renderCutResult(); }
+// เปลี่ยนความยาว/จำนวนแล้ว (ตอนออกจากช่องกรอก): ถ้ายังไม่เคยสลับลำดับเอง ให้เรียงยาวสุดก่อนใหม่
+function cutRowChanged() { if (!cutLoad().manual) cutSortOnly(); renderCutRows(); renderCutResult(); }
+function cutSortOnly() {
+  const st = cutLoad();
+  st.rows = st.rows.map((r, i) => ({ r, i })).sort((a, b) => (cutNumOf(b.r.len) - cutNumOf(a.r.len)) || (a.i - b.i)).map(x => x.r);
+  cutSave();
+}
+function cutSortRows() { cutLoad().manual = false; cutSortOnly(); cutSave(); renderCutRows(); renderCutResult(); }
+function cutMoveRow(i, d) {
+  const st = cutLoad(), j = i + d;
+  if (j < 0 || j >= st.rows.length) return;
+  [st.rows[i], st.rows[j]] = [st.rows[j], st.rows[i]];
+  st.manual = true; cutSave(); renderCutRows(); renderCutResult();
+}
+function cutAddRow() { cutLoad().rows.push({ len: '', qty: '1' }); cutSave(); renderCutRows(); }
+function cutDelRow(i) {
+  const st = cutLoad(); st.rows.splice(i, 1);
+  if (!st.rows.length) st.rows.push({ len: '', qty: '1' });
+  cutSave(); renderCutRows(); renderCutResult();
+}
+function cutSetField(f, v) { cutLoad()[f] = v; cutSave(); renderCutResult(); }
+async function cutReset() {
+  if (!(await uiDialog('ล้างชิ้นส่วนทั้งหมดในหน้าตัดวัสดุ?', true))) return;
+  const st = cutLoad(); st.rows = [{ len: '', qty: '1' }]; st.manual = false;
+  cutSave(); renderCutRows(); renderCutResult();
+}
+
+// จัดชิ้นลงเส้นตามลำดับแถว (ชิ้นที่อยู่บนสุดลงก่อน) ใส่ได้ถ้า ชิ้น + ระยะตัด ยังไม่เกิน 600 ซม.
+function cutCompute() {
+  const st = cutLoad();
+  const stockMm = CUT_STOCK_CM, kerf = cutNumOf(st.kerf);
+  const out = { stock: CUT_STOCK_CM, kerf, bars: [], groups: [], totalPieces: 0, totalLen: 0, totalStock: 0, totalLeft: 0, errors: [] };
+  const pieces = [];
+  st.rows.forEach((r, i) => {
+    const L = cutNumOf(r.len), q = Math.floor(cutNumOf(r.qty));
+    if (!L && !q) return;
+    if (!L) { out.errors.push(`ชิ้นส่วนลำดับ ${i + 1}: ยังไม่ได้กรอกความยาว`); return; }
+    if (!q) { out.errors.push(`ชิ้นส่วนลำดับ ${i + 1}: ยังไม่ได้กรอกจำนวน`); return; }
+    if (L + kerf > stockMm) { out.errors.push(`ชิ้นส่วนลำดับ ${i + 1}: ยาว ${cutDisp(L)} ซม. ยาวเกิน ${CUT_STOCK_CM} ซม.`); return; }
+    for (let k = 0; k < q; k++) pieces.push(L);
+  });
+  if (out.errors.length) return out;
+  pieces.forEach(p => {
+    const need = p + kerf;
+    let bar = out.bars.find(b => b.used + need <= stockMm + 1e-9);
+    if (!bar) { bar = { items: [], used: 0 }; out.bars.push(bar); }
+    bar.items.push(p); bar.used += need;
+  });
+  out.bars.forEach((bar, i) => {
+    const sig = bar.items.join(','), last = out.groups[out.groups.length - 1];
+    if (last && last.sig === sig) last.count++; else out.groups.push({ sig, bar, count: 1, from: i });
+  });
+  out.totalPieces = pieces.length;
+  out.totalLen = pieces.reduce((a, b) => a + b, 0);
+  out.totalStock = out.bars.length * stockMm;
+  out.totalLeft = out.totalStock - out.totalLen - kerf * pieces.length;
+  return out;
+}
+function cutBarHtml(bar, colorOf) {
+  const segs = bar.items.map(p => {
+    const share = p / CUT_STOCK_CM;
+    return `<div title="${cutDisp(p)} ซม." class="h-full flex items-center justify-center overflow-hidden border-r border-slate-500/40 text-[10px] font-extrabold text-slate-800" style="width:${(share * 100).toFixed(3)}%;background:${colorOf(p)}">${share >= 0.08 ? cutDisp(p) : ''}</div>`;
+  }).join('');
+  return `<div class="flex h-7 rounded-md overflow-hidden border border-slate-400 bg-white">${segs}<div class="h-full flex-1 bg-slate-100" style="min-width:0"></div></div>`;
+}
+function renderCutResult() {
+  const box = document.getElementById('cutCalcResult');
+  const r = cutCompute();
+  box.dataset.ok = '';
+  if (r.errors.length) {
+    box.innerHTML = `<div class="p-3 bg-rose-50 border border-rose-300 rounded-xl text-xs font-bold text-rose-800 space-y-1">${r.errors.map(e => `<div>• ${esc(e)}</div>`).join('')}</div>`;
+    return;
+  }
+  if (!r.bars.length) {
+    box.innerHTML = '<div class="p-3 text-sm font-bold text-slate-500 bg-slate-50 border border-slate-200 rounded-xl text-center">กรอกความยาวและจำนวนชิ้นส่วนที่ต้องการตัด เพื่อดูผลการคำนวณ</div>';
+    return;
+  }
+  box.dataset.ok = '1';
+  const distinct = [...new Set(r.bars.flatMap(b => b.items))].sort((a, b) => b - a);
+  const colorOf = p => CUT_COLORS[distinct.indexOf(p) % CUT_COLORS.length];
+  const pctLeft = r.totalStock > 0 ? Math.round((r.totalLeft / r.totalStock) * 1000) / 10 : 0;
+  const tiles = [
+    ['วัสดุที่ต้องใช้', `${r.bars.length} เส้น`, `ยาวเส้นละ ${CUT_STOCK_CM} ซม.`],
+    ['ชิ้นส่วนรวม', `${r.totalPieces} ชิ้น`, ''],
+    ['ความยาวชิ้นส่วนรวม', `${cutDisp(r.totalLen)} ซม.`, ''],
+    ['เศษเหลือรวม', `${cutDisp(r.totalLeft)} ซม.`, `${formatNum(pctLeft)}% ของวัสดุทั้งหมด`]
+  ].map(([k, v, sub]) => `<div class="p-2.5 bg-white border border-slate-200 rounded-xl">
+      <div class="text-[11px] font-bold text-slate-500">${k}</div>
+      <div class="text-base font-extrabold text-slate-900">${v}</div>
+      ${sub ? `<div class="text-[10px] font-semibold text-slate-500">${sub}</div>` : ''}</div>`).join('');
+  const groups = r.groups.map(g => {
+    const counts = new Map();
+    g.bar.items.forEach(p => counts.set(p, (counts.get(p) || 0) + 1));
+    const pat = [...counts.entries()].sort((a, b) => b[0] - a[0]).map(([p, n]) => `${n} x ${cutDisp(p)} ซม.`).join(' + ');
+    const seq = g.bar.items.map(p => cutDisp(p)).join(' → ');
+    const left = CUT_STOCK_CM - g.bar.used, kerfUse = g.bar.items.length * r.kerf;
+    const title = g.count > 1 ? `วัสดุชั้นที่ #${g.from + 1}–#${g.from + g.count} (${g.count} เส้น เหมือนกัน)` : `วัสดุชั้นที่ #${g.from + 1}`;
+    return `<div class="p-3 bg-white border border-slate-200 rounded-2xl space-y-2">
+      <div class="text-xs font-extrabold text-slate-800">${title}</div>
+      <div class="text-[11px] font-bold text-slate-700">${pat}</div>
+      <div class="text-[11px] font-semibold text-slate-500">ลำดับตัด: ${seq} ซม.</div>
+      ${cutBarHtml(g.bar, colorOf)}
+      <div class="flex justify-between text-[11px] font-bold"><span class="text-blue-700">ใช้ระยะการตัด : ${cutDisp(kerfUse)} ซม.</span><span class="text-emerald-700">เหลือ : ${cutDisp(left)} ซม.</span></div>
+    </div>`;
+  }).join('');
+  box.innerHTML = `<div class="grid grid-cols-2 gap-2">${tiles}</div><div class="space-y-2">${groups}</div>`;
+}
+function printCutCalc() {
+  const box = document.getElementById('cutCalcResult');
+  if (box.dataset.ok !== '1') return uiAlert('ยังไม่มีผลการคำนวณให้บันทึก');
+  document.getElementById('cutPrintArea').innerHTML = `<div class="cut-print-head">
+      <div class="text-lg font-extrabold">ผลการคำนวณตัดวัสดุ</div>
+      <div>วันที่ ${esc(todayStr())} · วัสดุยาวเส้นละ ${CUT_STOCK_CM} ซม. · ระยะใบตัด ${esc(cutLoad().kerf)} ซม.</div></div>` + box.innerHTML;
+  window.print();
+}
+
 function splitBomEntry(code) { return bomDatabase.find(x => x.code === String(code).trim() && x.code !== 'ADJUST'); }
 function splitCmEach(entry) { return Object.values(entry.metals || {}).reduce((a, v) => a + (Number(v) || 0), 0); }
 function splitNum(v) { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return isFinite(n) && n > 0 ? n : 0; }
@@ -3447,6 +3632,50 @@ async function cutShareImage() {
     toast('เครื่องนี้แชร์รูปไม่ได้ จึงบันทึกรูปแทน');
     cutSaveImage();
   } catch (e) { uiAlert('แชร์ไม่สำเร็จ (' + e.message + ')'); }
+}
+// สร้างไฟล์ PDF หน้าเดียวที่มีรูปตาราง (JPEG) ฝังอยู่ ไม่ต้องใช้ไลบรารีเพิ่ม
+async function buildPdfFromJpeg(jpegBytes, w, h) {
+  const enc = new TextEncoder(), parts = [], offsets = [];
+  let len = 0;
+  const push = d => { const b = typeof d === 'string' ? enc.encode(d) : d; parts.push(b); len += b.length; };
+  const obj = (n, body) => { offsets[n] = len; push(`${n} 0 obj\n${body}\nendobj\n`); };
+  const content = `q ${w} 0 0 ${h} 0 0 cm /Im0 Do Q`;
+  push('%PDF-1.4\n');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+  offsets[4] = len;
+  push(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`);
+  push(jpegBytes);
+  push('\nendstream\nendobj\n');
+  obj(5, `<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+  const xref = len;
+  let x = 'xref\n0 6\n0000000000 65535 f \n';
+  for (let i = 1; i <= 5; i++) x += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+  push(x);
+  push(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+async function cutSharePdf() {
+  const canvas = buildCutCanvas(); if (!canvas) return;
+  const sName = (document.getElementById('cutModelName').textContent || '').trim();
+  const sCode = (cutGroups[sName] && cutGroups[sName].code) || '';
+  const shareText = [String(sCode).trim(), sName].filter(Boolean).join(' ');
+  try {
+    const jpeg = await new Promise((res, rej) => canvas.toBlob(b => b ? res(b) : rej(new Error('สร้างรูปไม่ได้')), 'image/jpeg', 0.92));
+    const pdf = await buildPdfFromJpeg(new Uint8Array(await jpeg.arrayBuffer()), canvas.width, canvas.height);
+    const name = cutFileName().replace(/\.png$/, '.pdf');
+    const file = new File([pdf], name, { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], text: shareText }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    const url = URL.createObjectURL(pdf);
+    const a = document.createElement('a'); a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast('เครื่องนี้แชร์ PDF ไม่ได้ จึงบันทึกไฟล์แทน');
+  } catch (e) { uiAlert('แชร์ PDF ไม่สำเร็จ (' + e.message + ')'); }
 }
 async function cutFallbackShare(blobP) {
   try {
