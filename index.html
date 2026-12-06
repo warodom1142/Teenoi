@@ -149,13 +149,6 @@ html.dark .hist-plan-cancel{background:repeating-linear-gradient(-45deg,#1e293b 
 .sum-table th:first-child,.sum-table td.nm{text-align:left}
 .sum-table.sum-fit{min-width:0}
 .split-table th{font-size:13px}
-.cut-print-only{display:none}
-@media print{
-  body *{visibility:hidden}
-  #cutPrintArea,#cutPrintArea *{visibility:visible}
-  #cutPrintArea{display:block!important;position:absolute;left:0;top:0;width:100%;padding:12px;background:#fff;color:#000}
-  #cutPrintArea .cut-print-head{margin-bottom:8px;font-size:12px}
-}
 
 </style>
 </head>
@@ -248,16 +241,23 @@ html.dark .hist-plan-cancel{background:repeating-linear-gradient(-45deg,#1e293b 
 
   </div>
   <div id="calcPane3" class="hidden space-y-3">
-    <div class="p-3 bg-violet-50 border border-violet-200 rounded-xl space-y-3">
-      <div class="text-xs font-extrabold text-violet-900"><i class="fa-solid fa-scissors"></i> คำนวณตัดวัสดุ ลดเศษ (หน่วย ซม.)</div>
-      <div class="p-2 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-700">1. วัสดุยาวเส้นละ <span class="text-violet-900">600 ซม.</span> (คงที่)</div>
-      <div>
+    <div class="space-y-2">
+      <div class="p-2.5 bg-white border border-slate-200 rounded-xl">
+        <div class="text-xs font-extrabold text-slate-800 mb-1">1. วัสดุยาวเส้นละ</div>
+        <div class="text-sm font-extrabold text-violet-900">600 ซม. <span class="text-[10px] font-semibold text-slate-500">(คงที่)</span></div>
+      </div>
+      <div class="p-2.5 bg-white border border-slate-200 rounded-xl">
         <label class="block text-xs font-extrabold text-slate-800 mb-1">2. ระยะใบตัด (ซม.)</label>
         <input type="text" id="cutKerf" inputmode="decimal" oninput="cutSetField('kerf', this.value)" placeholder="เช่น 0.3" class="w-full p-2 border border-slate-300 rounded-lg font-bold text-sm bg-white focus:outline-none focus:ring-2 focus:ring-violet-500">
         <div class="text-[10px] font-semibold text-slate-500 mt-0.5">ใบตัดไฟเบอร์ทั่วไปประมาณ 0.3 ซม. (3 มม.) คิดทุกครั้งที่ตัด 1 ชิ้น</div>
       </div>
-      <div>
-        <div class="text-xs font-extrabold text-slate-800">3. ชิ้นส่วนที่ต้องการตัด <span class="text-slate-500">(รายการบนสุด = ตัดก่อน)</span></div>
+      <div class="p-2.5 bg-white border border-slate-200 rounded-xl">
+        <label class="block text-xs font-extrabold text-slate-800 mb-1">3. จำนวนตัว</label>
+        <input type="text" id="cutCount" inputmode="numeric" oninput="cutSetField('count', this.value)" placeholder="เช่น 1" class="w-full p-2 border border-slate-300 rounded-lg font-bold text-sm bg-white focus:outline-none focus:ring-2 focus:ring-violet-500">
+        <div class="text-[10px] font-semibold text-slate-500 mt-0.5">ทุกชิ้นส่วนในรายการคือ 1 ตัว ระบบจะคูณจำนวนตัวให้เอง</div>
+      </div>
+      <div class="p-2.5 bg-white border border-slate-200 rounded-xl">
+        <div class="text-xs font-extrabold text-slate-800">4. ชิ้นส่วนที่ต้องการตัด <span class="text-slate-500 font-semibold">(รายการบนสุด = ตัดก่อน)</span></div>
         <div class="text-[10px] font-semibold text-slate-500 mb-1">ครั้งแรกเรียงยาวสุดก่อน กดลูกศรเพื่อเปลี่ยนลำดับ</div>
         <div id="cutRows" class="space-y-2"></div>
         <div class="grid grid-cols-3 gap-2 mt-2">
@@ -268,8 +268,12 @@ html.dark .hist-plan-cancel{background:repeating-linear-gradient(-45deg,#1e293b 
       </div>
     </div>
     <div id="cutCalcResult" class="space-y-3"></div>
-    <button type="button" onclick="printCutCalc()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-sm"><i class="fa-solid fa-file-pdf"></i> บันทึกเป็น PDF / พิมพ์</button>
-    <div id="cutPrintArea" class="cut-print-only"></div>
+    <div class="grid grid-cols-2 gap-2">
+      <button type="button" onclick="calcCopyImage()" class="py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-xl"><i class="fa-regular fa-image"></i> คัดลอกตาราง</button>
+      <button type="button" onclick="calcShareImage()" class="py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl"><i class="fa-solid fa-share-nodes"></i> แชร์รูป</button>
+      <button type="button" onclick="calcSaveImage()" class="py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl"><i class="fa-solid fa-download"></i> บันทึกรูป</button>
+      <button type="button" onclick="calcSharePdf()" class="py-2.5 bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs rounded-xl"><i class="fa-solid fa-file-pdf"></i> แชร์เป็น PDF</button>
+    </div>
   </div>
   <div id="calcPane2" class="hidden space-y-3">
     <div id="splitBox" class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl space-y-3">
@@ -2298,17 +2302,22 @@ const CUT_COLORS = ['#9ecbef', '#f5dfb0', '#a8dcd8', '#c9b8f0', '#f4c79b', '#f2c
 let cutState = null;
 function cutLoad() {
   if (cutState) return cutState;
-  try { const v = JSON.parse(localStorage.getItem('bomcal_cutcalc2') || 'null'); if (v && Array.isArray(v.rows)) { cutState = v; return cutState; } } catch (e) {}
-  cutState = { kerf: '0.3', rows: [{ len: '', qty: '1' }], manual: false };
+  try {
+    const v = JSON.parse(localStorage.getItem('bomcal_cutcalc2') || 'null');
+    if (v && Array.isArray(v.rows)) { if (v.count === undefined) v.count = '1'; cutState = v; return cutState; }
+  } catch (e) {}
+  cutState = { kerf: '0.3', count: '1', rows: [{ len: '', qty: '1' }], manual: false };
   return cutState;
 }
 function cutSave() { try { localStorage.setItem('bomcal_cutcalc2', JSON.stringify(cutState)); } catch (e) {} }
 function cutNumOf(v) { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return isFinite(n) && n > 0 ? n : 0; }
 function cutDisp(cm) { return formatNum(Math.round(cm * 100) / 100); }
+function cutMult() { return Math.max(1, Math.floor(cutNumOf(cutLoad().count)) || 1); }
 
 function renderCutCalc() {
   const st = cutLoad();
   document.getElementById('cutKerf').value = st.kerf;
+  document.getElementById('cutCount').value = st.count;
   renderCutRows();
   renderCutResult();
 }
@@ -2354,11 +2363,11 @@ async function cutReset() {
   cutSave(); renderCutRows(); renderCutResult();
 }
 
-// จัดชิ้นลงเส้นตามลำดับแถว (ชิ้นที่อยู่บนสุดลงก่อน) ใส่ได้ถ้า ชิ้น + ระยะตัด ยังไม่เกิน 600 ซม.
+// จัดชิ้นลงเส้นตามลำดับแถว (ชิ้นบนสุดลงก่อน) ใส่ได้ถ้า ชิ้น + ระยะตัด ยังไม่เกิน 600 ซม. (คูณจำนวนตัวแล้ว)
 function cutCompute() {
   const st = cutLoad();
-  const stockMm = CUT_STOCK_CM, kerf = cutNumOf(st.kerf);
-  const out = { stock: CUT_STOCK_CM, kerf, bars: [], groups: [], totalPieces: 0, totalLen: 0, totalStock: 0, totalLeft: 0, errors: [] };
+  const stockMm = CUT_STOCK_CM, kerf = cutNumOf(st.kerf), mult = cutMult();
+  const out = { stock: CUT_STOCK_CM, kerf, mult, bars: [], groups: [], totalPieces: 0, totalLen: 0, totalStock: 0, totalLeft: 0, errors: [] };
   const pieces = [];
   st.rows.forEach((r, i) => {
     const L = cutNumOf(r.len), q = Math.floor(cutNumOf(r.qty));
@@ -2366,7 +2375,7 @@ function cutCompute() {
     if (!L) { out.errors.push(`ชิ้นส่วนลำดับ ${i + 1}: ยังไม่ได้กรอกความยาว`); return; }
     if (!q) { out.errors.push(`ชิ้นส่วนลำดับ ${i + 1}: ยังไม่ได้กรอกจำนวน`); return; }
     if (L + kerf > stockMm) { out.errors.push(`ชิ้นส่วนลำดับ ${i + 1}: ยาว ${cutDisp(L)} ซม. ยาวเกิน ${CUT_STOCK_CM} ซม.`); return; }
-    for (let k = 0; k < q; k++) pieces.push(L);
+    for (let k = 0; k < q * mult; k++) pieces.push(L);
   });
   if (out.errors.length) return out;
   pieces.forEach(p => {
@@ -2410,7 +2419,7 @@ function renderCutResult() {
   const pctLeft = r.totalStock > 0 ? Math.round((r.totalLeft / r.totalStock) * 1000) / 10 : 0;
   const tiles = [
     ['วัสดุที่ต้องใช้', `${r.bars.length} เส้น`, `ยาวเส้นละ ${CUT_STOCK_CM} ซม.`],
-    ['ชิ้นส่วนรวม', `${r.totalPieces} ชิ้น`, ''],
+    ['ชิ้นส่วนรวม', `${r.totalPieces} ชิ้น`, `สำหรับ ${r.mult} ตัว`],
     ['ความยาวชิ้นส่วนรวม', `${cutDisp(r.totalLen)} ซม.`, ''],
     ['เศษเหลือรวม', `${cutDisp(r.totalLeft)} ซม.`, `${formatNum(pctLeft)}% ของวัสดุทั้งหมด`]
   ].map(([k, v, sub]) => `<div class="p-2.5 bg-white border border-slate-200 rounded-xl">
@@ -2434,15 +2443,125 @@ function renderCutResult() {
   }).join('');
   box.innerHTML = `<div class="grid grid-cols-2 gap-2">${tiles}</div><div class="space-y-2">${groups}</div>`;
 }
-function printCutCalc() {
-  const box = document.getElementById('cutCalcResult');
-  if (box.dataset.ok !== '1') return uiAlert('ยังไม่มีผลการคำนวณให้บันทึก');
-  document.getElementById('cutPrintArea').innerHTML = `<div class="cut-print-head">
-      <div class="text-lg font-extrabold">ผลการคำนวณตัดวัสดุ</div>
-      <div>วันที่ ${esc(todayStr())} · วัสดุยาวเส้นละ ${CUT_STOCK_CM} ซม. · ระยะใบตัด ${esc(cutLoad().kerf)} ซม.</div></div>` + box.innerHTML;
-  window.print();
-}
 
+// ----- วาดผลการคำนวณเป็นรูป (ใช้คัดลอก / แชร์ / บันทึก / PDF) -----
+function calcCanvas() {
+  const FONT = 'Kanit, Prompt, sans-serif';
+  const r = cutCompute();
+  if (r.errors.length || !r.bars.length) return null;
+  const S = 2, W = 720, PAD = 24, TW = W - PAD * 2;
+  const distinct = [...new Set(r.bars.flatMap(b => b.items))].sort((a, b) => b - a);
+  const colorOf = p => CUT_COLORS[distinct.indexOf(p) % CUT_COLORS.length];
+  const TILE_H = 62, GROUP_H = 126, GAP = 12;
+  const y0 = PAD + 60, y1 = y0 + TILE_H * 2 + 10 + 14;
+  const H = y1 + r.groups.length * (GROUP_H + GAP) + PAD;
+  const c = document.createElement('canvas');
+  c.width = W * S; c.height = H * S;
+  const g = c.getContext('2d');
+  g.scale(S, S);
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+  g.textBaseline = 'top'; g.textAlign = 'left';
+  g.fillStyle = '#0c4a6e'; g.font = `700 22px ${FONT}`;
+  g.fillText('ผลการคำนวณตัดวัสดุ', PAD, PAD);
+  g.fillStyle = '#475569'; g.font = `600 14px ${FONT}`;
+  g.fillText(`วันที่ ${todayStr()} · วัสดุยาวเส้นละ ${CUT_STOCK_CM} ซม. · ระยะใบตัด ${cutLoad().kerf} ซม. · ${r.mult} ตัว`, PAD, PAD + 30);
+  const pctLeft = r.totalStock > 0 ? Math.round((r.totalLeft / r.totalStock) * 1000) / 10 : 0;
+  const tiles = [
+    ['วัสดุที่ต้องใช้', `${r.bars.length} เส้น`, `ยาวเส้นละ ${CUT_STOCK_CM} ซม.`],
+    ['ชิ้นส่วนรวม', `${r.totalPieces} ชิ้น`, `สำหรับ ${r.mult} ตัว`],
+    ['ความยาวชิ้นส่วนรวม', `${cutDisp(r.totalLen)} ซม.`, ''],
+    ['เศษเหลือรวม', `${cutDisp(r.totalLeft)} ซม.`, `${formatNum(pctLeft)}% ของวัสดุทั้งหมด`]
+  ];
+  const tw = (TW - 10) / 2;
+  tiles.forEach(([k, v, sub], i) => {
+    const x = PAD + (i % 2) * (tw + 10), y = y0 + Math.floor(i / 2) * (TILE_H + 10);
+    g.fillStyle = '#ffffff'; g.fillRect(x, y, tw, TILE_H);
+    g.strokeStyle = '#cbd5e1'; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, tw - 1, TILE_H - 1);
+    g.fillStyle = '#64748b'; g.font = `600 13px ${FONT}`; g.fillText(k, x + 10, y + 8);
+    g.fillStyle = '#0f172a'; g.font = `800 18px ${FONT}`; g.fillText(v, x + 10, y + 25);
+    if (sub) { g.fillStyle = '#64748b'; g.font = `600 12px ${FONT}`; g.fillText(sub, x + 10, y + 46); }
+  });
+  r.groups.forEach((gr, gi) => {
+    const counts = new Map();
+    gr.bar.items.forEach(p => counts.set(p, (counts.get(p) || 0) + 1));
+    const pat = [...counts.entries()].sort((a, b) => b[0] - a[0]).map(([p, n]) => `${n} x ${cutDisp(p)} ซม.`).join(' + ');
+    const seq = `ลำดับตัด: ${gr.bar.items.map(p => cutDisp(p)).join(' → ')} ซม.`;
+    const title = gr.count > 1 ? `วัสดุชั้นที่ #${gr.from + 1}–#${gr.from + gr.count} (${gr.count} เส้น เหมือนกัน)` : `วัสดุชั้นที่ #${gr.from + 1}`;
+    const gy = y1 + gi * (GROUP_H + GAP), bx = PAD + 12, bw = TW - 24;
+    g.fillStyle = '#ffffff'; g.fillRect(PAD, gy, TW, GROUP_H);
+    g.strokeStyle = '#cbd5e1'; g.strokeRect(PAD + 0.5, gy + 0.5, TW - 1, GROUP_H - 1);
+    g.fillStyle = '#1e293b'; g.font = `700 15px ${FONT}`; g.fillText(title, bx, gy + 10);
+    g.fillStyle = '#334155'; g.font = `600 13px ${FONT}`; g.fillText(pat, bx, gy + 30);
+    g.fillStyle = '#64748b'; cutFitFont(g, seq, bw, 12, 9, 500); g.fillText(seq, bx, gy + 50);
+    let x = bx;
+    const by = gy + 70, bh = 26;
+    gr.bar.items.forEach(p => {
+      const w = (p / CUT_STOCK_CM) * bw;
+      g.fillStyle = colorOf(p); g.fillRect(x, by, w, bh);
+      g.strokeStyle = '#64748b'; g.strokeRect(x + 0.5, by + 0.5, w - 1, bh - 1);
+      if (w >= 40) { g.fillStyle = '#1e293b'; g.font = `700 11px ${FONT}`; g.textAlign = 'center'; g.fillText(cutDisp(p), x + w / 2, by + 8); g.textAlign = 'left'; }
+      x += w;
+    });
+    const lw = bx + bw - x;
+    if (lw > 0) { g.fillStyle = '#f1f5f9'; g.fillRect(x, by, lw, bh); g.strokeStyle = '#64748b'; g.strokeRect(x + 0.5, by + 0.5, lw - 1, bh - 1); }
+    const kerfUse = gr.bar.items.length * r.kerf, left = CUT_STOCK_CM - gr.bar.used;
+    g.font = `700 12px ${FONT}`;
+    g.fillStyle = '#1d4ed8'; g.fillText(`ใช้ระยะการตัด : ${cutDisp(kerfUse)} ซม.`, bx, gy + 102);
+    g.fillStyle = '#047857'; g.textAlign = 'right'; g.fillText(`เหลือ : ${cutDisp(left)} ซม.`, bx + bw, gy + 102); g.textAlign = 'left';
+  });
+  return c;
+}
+function calcFileBase() { return `ตัดวัสดุ-${todayStr()}`; }
+function calcDownload(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+function calcToBlob(canvas, type, q) { return new Promise((res, rej) => canvas.toBlob(b => b ? res(b) : rej(new Error('สร้างรูปไม่ได้')), type, q)); }
+async function calcSaveImage() {
+  const c = calcCanvas(); if (!c) return uiAlert('ยังไม่มีผลการคำนวณให้บันทึก');
+  try { calcDownload(await calcToBlob(c, 'image/png'), calcFileBase() + '.png'); toast('บันทึกรูปแล้ว'); }
+  catch (e) { uiAlert('บันทึกรูปไม่สำเร็จ (' + e.message + ')'); }
+}
+async function calcShareImage() {
+  const c = calcCanvas(); if (!c) return uiAlert('ยังไม่มีผลการคำนวณให้แชร์');
+  try {
+    const file = new File([await calcToBlob(c, 'image/png')], calcFileBase() + '.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], text: 'ผลการคำนวณตัดวัสดุ' }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    toast('เครื่องนี้แชร์รูปไม่ได้ จึงบันทึกรูปแทน');
+    calcDownload(file, file.name);
+  } catch (e) { uiAlert('แชร์ไม่สำเร็จ (' + e.message + ')'); }
+}
+function calcCopyImage() {
+  // ต้องเรียก clipboard.write ทันทีตอนกดปุ่ม (ข้อจำกัดของ iOS) จึงส่งรูปเป็น Promise ไว้
+  const c = calcCanvas(); if (!c) return uiAlert('ยังไม่มีผลการคำนวณให้คัดลอก');
+  const blobP = calcToBlob(c, 'image/png');
+  if (navigator.clipboard && window.ClipboardItem) {
+    navigator.clipboard.write([new ClipboardItem({ 'image/png': blobP })])
+      .then(() => uiAlert('คัดลอกเป็นรูปภาพแล้ว วางในแชทหรือไลน์ได้เลย'))
+      .catch(async () => { try { calcDownload(await blobP, calcFileBase() + '.png'); toast('คัดลอกไม่ได้ จึงบันทึกรูปแทน'); } catch (e) {} });
+  } else {
+    blobP.then(b => { calcDownload(b, calcFileBase() + '.png'); toast('เครื่องนี้คัดลอกรูปไม่ได้ จึงบันทึกรูปแทน'); }).catch(() => {});
+  }
+}
+async function calcSharePdf() {
+  const c = calcCanvas(); if (!c) return uiAlert('ยังไม่มีผลการคำนวณให้แชร์');
+  try {
+    const jpeg = await calcToBlob(c, 'image/jpeg', 0.92);
+    const pdf = await buildPdfFromJpeg(new Uint8Array(await jpeg.arrayBuffer()), c.width, c.height);
+    const file = new File([pdf], calcFileBase() + '.pdf', { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], text: 'ผลการคำนวณตัดวัสดุ' }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    toast('เครื่องนี้แชร์ PDF ไม่ได้ จึงบันทึกไฟล์แทน');
+    calcDownload(file, file.name);
+  } catch (e) { uiAlert('แชร์ PDF ไม่สำเร็จ (' + e.message + ')'); }
+}
 function splitBomEntry(code) { return bomDatabase.find(x => x.code === String(code).trim() && x.code !== 'ADJUST'); }
 function splitCmEach(entry) { return Object.values(entry.metals || {}).reduce((a, v) => a + (Number(v) || 0), 0); }
 function splitNum(v) { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return isFinite(n) && n > 0 ? n : 0; }
