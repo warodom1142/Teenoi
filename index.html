@@ -182,7 +182,7 @@ html.dark .hist-plan-cancel{background:repeating-linear-gradient(-45deg,#1e293b 
   <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-2xl border border-slate-200">
     <button id="calcTab1" type="button" onclick="setCalcTab(1)" class="py-2.5 rounded-xl font-extrabold text-sm bg-white text-slate-900 shadow-sm"><i class="fa-solid fa-calculator"></i> คำนวณ</button>
     <button id="calcTab2" type="button" onclick="setCalcTab(2)" class="py-2.5 rounded-xl font-extrabold text-sm text-slate-500"><i class="fa-solid fa-scale-balanced"></i> แบ่งสัดส่วน</button>
-    <button id="calcTab3" type="button" onclick="setCalcTab(3)" class="py-2.5 rounded-xl font-extrabold text-sm text-slate-500"><i class="fa-solid fa-scissors"></i> ตัดวัสดุ</button>
+    <button id="calcTab3" type="button" onclick="setCalcTab(3)" class="py-2.5 rounded-xl font-extrabold text-sm text-slate-500"><i class="fa-solid fa-scissors"></i> ตัดสแตนเลส</button>
   </div>
   <div id="calcPane1" class="space-y-3">
 
@@ -2366,7 +2366,7 @@ function cutDelRow(i) {
 }
 function cutSetField(f, v) { cutLoad()[f] = v; cutSave(); renderCutResult(); }
 async function cutReset() {
-  if (!(await uiDialog('ล้างชิ้นส่วนทั้งหมดในหน้าตัดวัสดุ?', true))) return;
+  if (!(await uiDialog('ล้างชิ้นส่วนทั้งหมดในหน้าตัดสแตนเลส?', true))) return;
   const st = cutLoad(); st.rows = [{ len: '', qty: '1' }]; st.manual = false;
   cutSave(); renderCutRows(); renderCutResult();
 }
@@ -2431,10 +2431,10 @@ function renderCutResult() {
   const colorOf = p => CUT_COLORS[distinct.indexOf(p) % CUT_COLORS.length];
   const pctLeft = r.totalStock > 0 ? Math.round((r.totalLeft / r.totalStock) * 1000) / 10 : 0;
   const tiles = [
-    ['วัสดุที่ต้องใช้', `${r.bars.length} เส้น`, `ยาวเส้นละ ${cutDisp(r.stock)} ซม.`],
+    ['สแตนเลสที่ต้องใช้', `${r.bars.length} เส้น`, `ยาวเส้นละ ${cutDisp(r.stock)} ซม.`],
     ['ชิ้นส่วนรวม', `${r.totalPieces} ชิ้น`, `สำหรับ ${r.mult} ตัว`],
     ['ความยาวชิ้นส่วนรวม', `${cutDisp(r.totalLen)} ซม.`, ''],
-    ['เศษเหลือรวม', `${cutDisp(r.totalLeft)} ซม.`, `${formatNum(pctLeft)}% ของวัสดุทั้งหมด`]
+    ['เศษเหลือรวม', `${cutDisp(r.totalLeft)} ซม.`, `${formatNum(pctLeft)}% ของสแตนเลสทั้งหมด`]
   ].map(([k, v, sub]) => `<div class="p-2.5 bg-white border border-slate-200 rounded-xl">
       <div class="text-[11px] font-bold text-slate-500">${k}</div>
       <div class="text-base font-extrabold text-slate-900">${v}</div>
@@ -2472,16 +2472,16 @@ function calcCanvas() {
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
   g.textBaseline = 'top'; g.textAlign = 'left';
   g.fillStyle = '#0c4a6e'; g.font = `700 22px ${FONT}`;
-  g.fillText('ผลการคำนวณตัดวัสดุ', PAD, PAD);
+  g.fillText('ผลการคำนวณตัดสแตนเลส', PAD, PAD);
   g.fillStyle = '#475569'; g.font = `600 14px ${FONT}`;
   g.fillText(`วันที่ ${todayStr()} · สแตนเลสยาวเส้นละ ${cutDisp(r.stock)} ซม. · ระยะใบตัด ${cutLoad().kerf} ซม. · ${r.mult} ตัว`, PAD, PAD + 30);
   if (title) { g.fillStyle = '#334155'; cutFitFont(g, title, TW, 17, 11, 700); g.fillText(title, PAD, PAD + 52); }
   const pctLeft = r.totalStock > 0 ? Math.round((r.totalLeft / r.totalStock) * 1000) / 10 : 0;
   const tiles = [
-    ['วัสดุที่ต้องใช้', `${r.bars.length} เส้น`, `ยาวเส้นละ ${cutDisp(r.stock)} ซม.`],
+    ['สแตนเลสที่ต้องใช้', `${r.bars.length} เส้น`, `ยาวเส้นละ ${cutDisp(r.stock)} ซม.`],
     ['ชิ้นส่วนรวม', `${r.totalPieces} ชิ้น`, `สำหรับ ${r.mult} ตัว`],
     ['ความยาวชิ้นส่วนรวม', `${cutDisp(r.totalLen)} ซม.`, ''],
-    ['เศษเหลือรวม', `${cutDisp(r.totalLeft)} ซม.`, `${formatNum(pctLeft)}% ของวัสดุทั้งหมด`]
+    ['เศษเหลือรวม', `${cutDisp(r.totalLeft)} ซม.`, `${formatNum(pctLeft)}% ของสแตนเลสทั้งหมด`]
   ];
   const tw = (TW - 10) / 2;
   tiles.forEach(([k, v, sub], i) => {
@@ -2518,7 +2518,7 @@ function calcCanvas() {
   });
   return c;
 }
-function calcFileBase() { return `ตัดวัสดุ-${todayStr()}`; }
+function calcFileBase() { return `ตัดสแตนเลส-${todayStr()}`; }
 function calcDownload(blob, name) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a'); a.href = url; a.download = name;
@@ -2536,7 +2536,7 @@ async function calcShareImage() {
   try {
     const file = new File([await calcToBlob(c, 'image/png')], calcFileBase() + '.png', { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], text: 'ผลการคำนวณตัดวัสดุ' }); return; }
+      try { await navigator.share({ files: [file], text: 'ผลการคำนวณตัดสแตนเลส' }); return; }
       catch (e) { if (e && e.name === 'AbortError') return; }
     }
     toast('เครื่องนี้แชร์รูปไม่ได้ จึงบันทึกรูปแทน');
@@ -2562,7 +2562,7 @@ async function calcSharePdf() {
     const pdf = await buildPdfFromJpeg(new Uint8Array(await jpeg.arrayBuffer()), c.width, c.height);
     const file = new File([pdf], calcFileBase() + '.pdf', { type: 'application/pdf' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], text: 'ผลการคำนวณตัดวัสดุ' }); return; }
+      try { await navigator.share({ files: [file], text: 'ผลการคำนวณตัดสแตนเลส' }); return; }
       catch (e) { if (e && e.name === 'AbortError') return; }
     }
     toast('เครื่องนี้แชร์ PDF ไม่ได้ จึงบันทึกไฟล์แทน');
@@ -3666,7 +3666,7 @@ function cutRenderPullBox(name) {
     const sty = CUT_TYPE_STYLE[o.kind] || CUT_TYPE_STYLE.other;
     return `<button type="button" onclick="cutPullPart(${idx})" class="px-3 py-2 rounded-lg text-xs font-extrabold border" style="color:${sty.color};background:${sty.bg};border-color:${sty.border}"><i class="fa-solid fa-file-import"></i> ดึง ${esc(o.part || 'ไม่ระบุ')} (${o.rows.length} แถว)</button>`;
   }).join('');
-  box.innerHTML = `<div class="text-xs font-extrabold text-violet-900">ดึงไปคำนวณตัดวัสดุ (ต่อ 1 ตัว) เลือกทีละชิ้นส่วน</div>
+  box.innerHTML = `<div class="text-xs font-extrabold text-violet-900">ดึงไปคำนวณตัดสแตนเลส (ต่อ 1 ตัว) เลือกทีละชิ้นส่วน</div>
     <div class="flex flex-wrap gap-1.5">${chips || '<span class="text-xs text-slate-500">ไม่มีแถวที่ดึงได้</span>'}</div>`;
   box.classList.remove('hidden');
 }
@@ -3675,7 +3675,7 @@ async function cutPullPart(idx) {
   if (!opt || !opt.rows.length) return uiAlert('ไม่มีแถวที่ดึงได้');
   const st = cutLoad();
   const filled = st.rows.some(r => cutNumOf(r.len) > 0);
-  if (filled && !(await uiDialog(`แทนที่ชิ้นส่วนเดิมในหน้าตัดวัสดุด้วย ${opt.part} ?`, true))) return;
+  if (filled && !(await uiDialog(`แทนที่ชิ้นส่วนเดิมในหน้าตัดสแตนเลสด้วย ${opt.part} ?`, true))) return;
   st.rows = opt.rows.map(r => ({ ...r })); st.title = opt.name; st.manual = false;
   cutSortOnly(); cutSave();
   switchTab('calc');
