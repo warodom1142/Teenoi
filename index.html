@@ -241,11 +241,6 @@ html.dark .hist-plan-cancel{background:repeating-linear-gradient(-45deg,#1e293b 
 
   </div>
   <div id="calcPane3" class="hidden space-y-3">
-    <div class="p-2.5 bg-white border border-slate-200 rounded-xl space-y-2">
-      <div class="text-xs font-extrabold text-slate-800">ดึงค่าจากรายการตัด <span class="text-slate-500 font-semibold">(ค่าทุกชิ้นเป็นต่อ 1 ตัว)</span></div>
-      <select id="cutPullSelect" class="w-full p-2 border border-slate-300 rounded-lg font-bold text-xs bg-white"><option value="">-- เลือกรุ่นจากรายการตัด --</option></select>
-      <button type="button" onclick="cutPullFromList()" class="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-lg"><i class="fa-solid fa-file-import"></i> ดึงค่าจากรายการตัด</button>
-    </div>
     <div class="space-y-2">
       <div class="p-2.5 bg-white border border-slate-200 rounded-xl">
         <div class="text-xs font-extrabold text-slate-800 mb-1">1. วัสดุยาวเส้นละ</div>
@@ -411,6 +406,7 @@ html.dark .hist-plan-cancel{background:repeating-linear-gradient(-45deg,#1e293b 
   <div id="cutLoading" class="text-center text-slate-500 italic text-xs py-3">กดแท็บนี้เพื่อโหลดข้อมูลรายการตัด</div>
   <div id="cutInfoCard" class="hidden p-2.5 bg-sky-50 border-l-4 border-sky-600 rounded-lg font-bold text-sky-900" style="font-size:13.8px">📦 รุ่นที่พบ: <span id="cutModelName"></span> <span id="cutPumpTag" class="hidden ml-1 px-2 py-0.5 rounded-full bg-sky-600 text-white text-xs font-bold"></span></div>
   <div id="cutImagePreview" class="hidden text-center"><img id="cutProdImage" src="" alt="แบบวาดสินค้า" class="inline-block max-w-[180px] rounded-md border border-slate-300 bg-white p-1" onerror="this.style.display='none'"></div>
+  <div id="cutPullBox" class="hidden p-2.5 bg-violet-50 border border-violet-200 rounded-xl space-y-2"></div>
   <div class="overflow-hidden rounded-xl border border-slate-300 bg-white"><div id="cutResults"></div></div>
 <div id="cutShareRow" class="hidden grid grid-cols-2 gap-2">
   <button id="cutCopyBtn" type="button" onclick="cutCopyImage()" class="py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-xl"><i class="fa-regular fa-image"></i> คัดลอกตาราง</button>
@@ -2319,35 +2315,8 @@ function cutNumOf(v) { const n = parseFloat(String(v ?? '').replace(/,/g, '')); 
 function cutDisp(cm) { return formatNum(Math.round(cm * 100) / 100); }
 function cutMult() { return Math.max(1, Math.floor(cutNumOf(cutLoad().count)) || 1); }
 
-// รายชื่อรุ่นจากหน้ารายการตัด ใส่ในตัวเลือกของแท็บตัดวัสดุ
-function cutFillPullSelect() {
-  const sel = document.getElementById('cutPullSelect');
-  if (!sel) return;
-  const names = [...new Set(cutData.map(r => (r['ชื่อรุ่น'] || '').trim()).filter(Boolean))];
-  const keep = sel.value;
-  sel.innerHTML = '<option value="">-- เลือกรุ่นจากรายการตัด --</option>' + names.map(n => `<option value="${esc(n)}">${esc(cutLabelOf(n))}</option>`).join('');
-  if (keep) sel.value = keep;
-}
-// ดึงทุกแถวของรุ่นที่เลือก (ขนาด cm × จำนวน) มาเป็นชิ้นส่วนของแท็บตัดวัสดุ เรียงยาวสุดก่อน
-async function cutPullFromList() {
-  const name = document.getElementById('cutPullSelect').value;
-  if (!name) return uiAlert('กรุณาเลือกรุ่นจากรายการตัดก่อน');
-  if (!cutLoaded) { await loadCutData(); cutFillPullSelect(); }
-  const rows = cutData.filter(r => (r['ชื่อรุ่น'] || '').trim() === name && cutNumOf(r['ขนาด (cm)']) > 0)
-    .map(r => ({ len: String(cutNumOf(r['ขนาด (cm)'])), qty: String(cutNumOf(r['จำนวน']) || 1) }));
-  if (!rows.length) return uiAlert('รุ่นนี้ไม่มีแถวขนาด (cm) ที่ดึงได้');
-  const st = cutLoad();
-  const filled = st.rows.some(r => cutNumOf(r.len) > 0);
-  if (filled && !(await uiDialog('แทนที่ชิ้นส่วนเดิมด้วยค่าจากรายการตัด?', true))) return;
-  st.rows = rows; st.manual = false;
-  cutSortOnly(); cutSave();
-  renderCutRows(); renderCutResult();
-  toast(`ดึงค่ามา ${rows.length} ชิ้นส่วน`);
-}
-
 function renderCutCalc() {
   const st = cutLoad();
-  if (!cutLoaded) loadCutData().then(cutFillPullSelect); else cutFillPullSelect();
   document.getElementById('cutKerf').value = st.kerf;
   document.getElementById('cutCount').value = st.count;
   renderCutRows();
@@ -3566,6 +3535,7 @@ function cutSearch() {
   const dropdown = document.getElementById('cutDropdownBox');
   const info = document.getElementById('cutInfoCard'), img = document.getElementById('cutImagePreview');
   info.classList.add('hidden'); img.classList.add('hidden');
+  document.getElementById('cutPullBox').classList.add('hidden');
   if (!kw) {
     dropdown.classList.add('hidden');
     results.innerHTML = '<p class="text-center text-slate-500 text-xs py-4">พิมพ์ชื่อรุ่นเพื่อค้นหา</p>';
@@ -3655,6 +3625,40 @@ function cutDisplay(name) {
   document.getElementById('cutResults').innerHTML = html;
   document.getElementById('cutCopyBtn').classList.remove('hidden');
   document.getElementById('cutShareRow').classList.remove('hidden');
+  cutRenderPullBox(name);
+}
+
+// ===== ดึงค่าจากรายการตัดไปคำนวณตัดวัสดุ (ทีละประเภท ต่อ 1 ตัว) =====
+const CUT_KIND_LABEL = { box: 'กล่อง', angle: 'ฉาก', flat: 'แฟลต', sheet: 'แผ่น', other: 'อื่นๆ' };
+function cutRenderPullBox(name) {
+  const box = document.getElementById('cutPullBox');
+  const group = cutGroups[name];
+  if (!group) { box.classList.add('hidden'); return; }
+  const kinds = {};
+  group.rows.forEach(r => { if (cutNumOf(r['ขนาด (cm)']) > 0) { const k = cutTypeKind(r['ชนิด']); kinds[k] = (kinds[k] || 0) + 1; } });
+  const chips = ['box', 'angle', 'flat', 'sheet', 'other'].filter(k => kinds[k]).map(k => {
+    const s = CUT_TYPE_STYLE[k];
+    return `<button type="button" onclick="cutPullKind('${k}')" class="px-3 py-2 rounded-lg text-xs font-extrabold border" style="color:${s.color};background:${s.bg};border-color:${s.border}"><i class="fa-solid fa-file-import"></i> ดึง${CUT_KIND_LABEL[k]} (${kinds[k]} แถว)</button>`;
+  }).join('');
+  box.innerHTML = `<div class="text-xs font-extrabold text-violet-900">ดึงไปคำนวณตัดวัสดุ (ต่อ 1 ตัว) เลือกทีละประเภท</div>
+    <div class="flex flex-wrap gap-1.5">${chips || '<span class="text-xs text-slate-500">ไม่มีแถวที่ดึงได้</span>'}</div>`;
+  box.classList.remove('hidden');
+}
+async function cutPullKind(kind) {
+  const name = (document.getElementById('cutModelName').textContent || '').trim();
+  const group = cutGroups[name];
+  if (!group) return uiAlert('กรุณาเลือกรุ่นก่อน');
+  const rows = group.rows.filter(r => cutTypeKind(r['ชนิด']) === kind && cutNumOf(r['ขนาด (cm)']) > 0)
+    .map(r => ({ len: String(cutNumOf(r['ขนาด (cm)'])), qty: String(cutNumOf(r['จำนวน']) || 1) }));
+  if (!rows.length) return uiAlert(`ไม่มีแถว${CUT_KIND_LABEL[kind]}ที่ดึงได้`);
+  const st = cutLoad();
+  const filled = st.rows.some(r => cutNumOf(r.len) > 0);
+  if (filled && !(await uiDialog('แทนที่ชิ้นส่วนเดิมในหน้าตัดวัสดุด้วยค่านี้?', true))) return;
+  st.rows = rows; st.manual = false;
+  cutSortOnly(); cutSave();
+  switchTab('calc');
+  setCalcTab(3);
+  toast(`ดึง${CUT_KIND_LABEL[kind]} ${rows.length} ชิ้นส่วนแล้ว`);
 }
 
 
