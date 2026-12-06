@@ -2433,7 +2433,7 @@ function renderCutResult() {
     const pat = [...counts.entries()].sort((a, b) => b[0] - a[0]).map(([p, n]) => `${n} x ${cutDisp(p)} ซม.`).join(' + ');
     const seq = g.bar.items.map(p => cutDisp(p)).join(' → ');
     const left = CUT_STOCK_CM - g.bar.used, kerfUse = g.bar.items.length * r.kerf;
-    const title = g.count > 1 ? `วัสดุชั้นที่ #${g.from + 1}–#${g.from + g.count} (${g.count} เส้น เหมือนกัน)` : `วัสดุชั้นที่ #${g.from + 1}`;
+    const title = g.count > 1 ? `สแตนเลส เส้นที่ #${g.from + 1}–#${g.from + g.count} (${g.count} เส้น เหมือนกัน)` : `สแตนเลส เส้นที่ #${g.from + 1}`;
     return `<div class="p-3 bg-white border border-slate-200 rounded-2xl space-y-2">
       <div class="text-xs font-extrabold text-slate-800">${title}</div>
       <div class="text-[11px] font-bold text-slate-700">${pat}</div>
@@ -2487,7 +2487,7 @@ function calcCanvas() {
     gr.bar.items.forEach(p => counts.set(p, (counts.get(p) || 0) + 1));
     const pat = [...counts.entries()].sort((a, b) => b[0] - a[0]).map(([p, n]) => `${n} x ${cutDisp(p)} ซม.`).join(' + ');
     const seq = `ลำดับตัด: ${gr.bar.items.map(p => cutDisp(p)).join(' → ')} ซม.`;
-    const title = gr.count > 1 ? `วัสดุชั้นที่ #${gr.from + 1}–#${gr.from + gr.count} (${gr.count} เส้น เหมือนกัน)` : `วัสดุชั้นที่ #${gr.from + 1}`;
+    const title = gr.count > 1 ? `สแตนเลส เส้นที่ #${gr.from + 1}–#${gr.from + gr.count} (${gr.count} เส้น เหมือนกัน)` : `สแตนเลส เส้นที่ #${gr.from + 1}`;
     const gy = y1 + gi * (GROUP_H + GAP), bx = PAD + 12, bw = TW - 24;
     g.fillStyle = '#ffffff'; g.fillRect(PAD, gy, TW, GROUP_H);
     g.strokeStyle = '#cbd5e1'; g.strokeRect(PAD + 0.5, gy + 0.5, TW - 1, GROUP_H - 1);
