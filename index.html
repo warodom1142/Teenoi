@@ -397,7 +397,10 @@ html.dark .hist-plan-cancel{background:repeating-linear-gradient(-45deg,#1e293b 
     <button type="button" onclick="loadCutData()" class="px-3 py-1 bg-blue-600 text-white rounded-lg text-xs font-bold"><i class="fa-solid fa-rotate"></i> รีเฟรช</button>
   </div>
   <div class="flex gap-2">
-    <input type="text" id="cutSearchInput" placeholder="พิมพ์ชื่อรุ่น (เช่น 6Q, RO, PT)..." onkeydown="if(event.key==='Enter'){cutSearch();}" class="flex-1 min-w-0 p-2 border border-slate-300 rounded-lg font-bold text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
+    <div class="relative flex-1 min-w-0">
+      <input type="text" id="cutSearchInput" oninput="cutSearchToggle()" placeholder="พิมพ์ชื่อรุ่น (เช่น 6Q, RO, PT)..." onkeydown="if(event.key==='Enter'){cutSearch();}" class="w-full p-2 pr-9 border border-slate-300 rounded-lg font-bold text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
+      <button type="button" id="cutSearchClear" onclick="cutClearSearch()" class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 text-xs" aria-label="ล้างการค้นหา"><i class="fa-solid fa-xmark"></i></button>
+    </div>
     <button type="button" onclick="cutSearch()" class="px-3 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-bold whitespace-nowrap">ค้นหา</button>
   </div>
   <div id="cutDropdownBox" class="hidden">
@@ -3505,6 +3508,18 @@ function cutUrl() {
   return CUT_CSV_URL + (CUT_CSV_URL.includes('?') ? '&' : '?') + 't=' + Date.now();
 }
 
+function cutSearchToggle() {
+  document.getElementById('cutSearchClear').classList.toggle('hidden', !document.getElementById('cutSearchInput').value);
+}
+function cutClearSearch() {
+  const inp = document.getElementById('cutSearchInput');
+  inp.value = '';
+  cutSearchToggle();
+  document.getElementById('cutShareRow').classList.add('hidden');
+  document.getElementById('cutDropdownBox').classList.add('hidden');
+  cutSearch();
+  inp.focus();
+}
 async function loadCutData() {
   const loading = document.getElementById('cutLoading'), st = document.getElementById('cutStatus');
   loading.style.display = 'block';
