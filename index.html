@@ -2372,6 +2372,7 @@ async function cutReset() {
 }
 
 // จัดชิ้นลงเส้นตามลำดับแถว (ชิ้นบนสุดลงก่อน) ใส่ได้ถ้า ชิ้น + ระยะตัด ยังไม่เกิน 600 ซม. (คูณจำนวนตัวแล้ว)
+const CUT_SCRAP_LIMIT_CM = 50;
 function cutCompute() {
   const st = cutLoad();
   const stockMm = cutNumOf(st.stock), kerf = cutNumOf(st.kerf), mult = cutMult();
@@ -2400,7 +2401,8 @@ function cutCompute() {
   out.totalPieces = pieces.length;
   out.totalLen = pieces.reduce((a, b) => a + b.len, 0);
   out.totalStock = out.bars.length * stockMm;
-  out.totalLeft = out.totalStock - out.totalLen - kerf * pieces.length;
+  // เศษเหลือรวม = เฉพาะเศษของแต่ละเส้นที่น้อยกว่า 50 ซม. (เศษที่ยาวกว่านั้นถือว่าเอาไปใช้ต่อได้)
+  out.totalLeft = out.bars.reduce((t, b) => { const left = stockMm - b.used; return t + (left < CUT_SCRAP_LIMIT_CM ? left : 0); }, 0);
   return out;
 }
 // หัวข้อของเส้น: ชื่อชิ้นส่วนที่อยู่บนเส้นนั้น (ไม่รวมขนาด)
