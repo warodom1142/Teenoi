@@ -267,6 +267,7 @@ html.dark .hist-plan-cancel{background:repeating-linear-gradient(-45deg,#1e293b 
         </div>
       </div>
     </div>
+    <input type="text" id="cutTitle" oninput="cutSetField('title', this.value)" placeholder="ชื่อชิ้นส่วน เช่น แผ่น ML 10*240 ของ 6-7Q 35x52" class="w-full p-2 border border-violet-300 rounded-lg font-bold text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500">
     <div id="cutCalcResult" class="space-y-3"></div>
     <div class="grid grid-cols-2 gap-2">
       <button type="button" onclick="calcCopyImage()" class="py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-xl"><i class="fa-regular fa-image"></i> คัดลอกตาราง</button>
@@ -2304,9 +2305,9 @@ function cutLoad() {
   if (cutState) return cutState;
   try {
     const v = JSON.parse(localStorage.getItem('bomcal_cutcalc2') || 'null');
-    if (v && Array.isArray(v.rows)) { if (v.count === undefined) v.count = '1'; if (v.stock === undefined) v.stock = '600'; cutState = v; return cutState; }
+    if (v && Array.isArray(v.rows)) { if (v.count === undefined) v.count = '1'; if (v.stock === undefined) v.stock = '600'; if (v.title === undefined) v.title = ''; cutState = v; return cutState; }
   } catch (e) {}
-  cutState = { stock: '600', kerf: '0.3', count: '1', rows: [{ len: '', qty: '1' }], manual: false };
+  cutState = { stock: '600', kerf: '0.3', count: '1', title: '', rows: [{ len: '', qty: '1' }], manual: false };
   return cutState;
 }
 function cutSave() { try { localStorage.setItem('bomcal_cutcalc2', JSON.stringify(cutState)); } catch (e) {} }
@@ -2317,6 +2318,7 @@ function cutMult() { return Math.max(1, Math.floor(cutNumOf(cutLoad().count)) ||
 function renderCutCalc() {
   const st = cutLoad();
   document.getElementById('cutStock').value = st.stock;
+  document.getElementById('cutTitle').value = st.title || '';
   document.getElementById('cutKerf').value = st.kerf;
   document.getElementById('cutCount').value = st.count;
   renderCutRows();
@@ -2337,7 +2339,6 @@ function renderCutRows() {
       <span id="cutTot${i}" class="w-16 text-center text-[11px] font-extrabold text-violet-900 whitespace-nowrap">${esc(cutTotText(r))}</span>
       <button type="button" onclick="cutDelRow(${i})" class="w-9 h-9 rounded-lg bg-rose-100 text-rose-600" aria-label="ลบ"><i class="fa-solid fa-trash-can"></i></button>
       </div>
-      <input type="text" value="${esc(r.name || '')}" placeholder="ชื่อชิ้นส่วน เช่น กล่อง 1&quot; ของ 229 12Q" oninput="cutSetRow(${i}, 'name', this.value)" class="ml-6 w-[calc(100%-1.5rem)] px-2 py-1 border border-slate-200 rounded-md text-[11px] font-semibold text-slate-700 bg-white">
     </div>`).join('');
 }
 function cutTotText(r) { const n = Math.floor(cutNumOf(r.qty)) * cutMult(); return n > 0 ? `= ${n} ท่อน` : '-'; }
@@ -2383,7 +2384,7 @@ function cutCompute() {
     if (!L) { out.errors.push(`ชิ้นส่วนลำดับ ${i + 1}: ยังไม่ได้กรอกความยาว`); return; }
     if (!q) { out.errors.push(`ชิ้นส่วนลำดับ ${i + 1}: ยังไม่ได้กรอกจำนวน`); return; }
     if (L + kerf > stockMm) { out.errors.push(`ชิ้นส่วนลำดับ ${i + 1}: ยาว ${cutDisp(L)} ซม. ยาวเกิน ${cutDisp(stockMm)} ซม.`); return; }
-    for (let k = 0; k < q * mult; k++) pieces.push({ len: L, name: String(r.name || '').trim() });
+    for (let k = 0; k < q * mult; k++) pieces.push({ len: L, name: String(st.title || '').trim() });
   });
   if (out.errors.length) return out;
   pieces.forEach(pc => {
@@ -3641,7 +3642,7 @@ let cutPullOpts = [];
 // ชื่อรุ่นแบบสั้น ตัดรหัสและปั๊มออก เช่น "1307229 - RO 12Q สิทธิยนต์ ปั้มกาก" -> "RO 12Q สิทธิยนต์"
 function cutModelShort(name) {
   const pump = cutPumpOf(name);
-  return String(name || '').replace(/^\s*\S+\s*-\s*/, '').replace(pump, '').replace(/\s+/g, ' ').trim();
+  return String(name || '').replace(/^\s*\d[\d\/]*\s+-\s+|^\s*\d[\d\/]*\s*-\s*(?=\D)/, '').replace(pump, '').replace(/\s+/g, ' ').trim();
 }
 // ปุ่มดึงแยกตามชิ้นส่วน BOM (เช่น กล่อง 2" กับ กล่อง 1.5" แยกกัน ไม่รวมกัน)
 function cutRenderPullBox(name) {
@@ -3659,8 +3660,8 @@ function cutRenderPullBox(name) {
     const size = raw.replace(/^[^\w\dก-๙"”“]+/, '').trim();
     const part = [CUT_KIND_LABEL[kind] || '', size].filter(Boolean).join(' ');
     const key = part;
-    if (!map.has(key)) map.set(key, { part, kind, rows: [] });
-    map.get(key).rows.push({ len: String(len), qty: String(cutNumOf(r['จำนวน']) || 1), name: [part, short ? 'ของ ' + short : ''].filter(Boolean).join(' ') });
+    if (!map.has(key)) map.set(key, { part, kind, name: [part, short ? 'ของ ' + short : ''].filter(Boolean).join(' '), rows: [] });
+    map.get(key).rows.push({ len: String(len), qty: String(cutNumOf(r['จำนวน']) || 1) });
   });
   cutPullOpts = [...map.values()];
   const chips = cutPullOpts.map((o, idx) => {
@@ -3677,7 +3678,7 @@ async function cutPullPart(idx) {
   const st = cutLoad();
   const filled = st.rows.some(r => cutNumOf(r.len) > 0);
   if (filled && !(await uiDialog(`แทนที่ชิ้นส่วนเดิมในหน้าตัดวัสดุด้วย ${opt.part} ?`, true))) return;
-  st.rows = opt.rows.map(r => ({ ...r })); st.manual = false;
+  st.rows = opt.rows.map(r => ({ ...r })); st.title = opt.name; st.manual = false;
   cutSortOnly(); cutSave();
   switchTab('calc');
   setCalcTab(3);
