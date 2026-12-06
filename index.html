@@ -241,6 +241,11 @@ html.dark .hist-plan-cancel{background:repeating-linear-gradient(-45deg,#1e293b 
 
   </div>
   <div id="calcPane3" class="hidden space-y-3">
+    <div class="p-2.5 bg-white border border-slate-200 rounded-xl space-y-2">
+      <div class="text-xs font-extrabold text-slate-800">ดึงค่าจากรายการตัด <span class="text-slate-500 font-semibold">(ค่าทุกชิ้นเป็นต่อ 1 ตัว)</span></div>
+      <select id="cutPullSelect" class="w-full p-2 border border-slate-300 rounded-lg font-bold text-xs bg-white"><option value="">-- เลือกรุ่นจากรายการตัด --</option></select>
+      <button type="button" onclick="cutPullFromList()" class="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-lg"><i class="fa-solid fa-file-import"></i> ดึงค่าจากรายการตัด</button>
+    </div>
     <div class="space-y-2">
       <div class="p-2.5 bg-white border border-slate-200 rounded-xl">
         <div class="text-xs font-extrabold text-slate-800 mb-1">1. วัสดุยาวเส้นละ</div>
@@ -2314,8 +2319,35 @@ function cutNumOf(v) { const n = parseFloat(String(v ?? '').replace(/,/g, '')); 
 function cutDisp(cm) { return formatNum(Math.round(cm * 100) / 100); }
 function cutMult() { return Math.max(1, Math.floor(cutNumOf(cutLoad().count)) || 1); }
 
+// รายชื่อรุ่นจากหน้ารายการตัด ใส่ในตัวเลือกของแท็บตัดวัสดุ
+function cutFillPullSelect() {
+  const sel = document.getElementById('cutPullSelect');
+  if (!sel) return;
+  const names = [...new Set(cutData.map(r => (r['ชื่อรุ่น'] || '').trim()).filter(Boolean))];
+  const keep = sel.value;
+  sel.innerHTML = '<option value="">-- เลือกรุ่นจากรายการตัด --</option>' + names.map(n => `<option value="${esc(n)}">${esc(cutLabelOf(n))}</option>`).join('');
+  if (keep) sel.value = keep;
+}
+// ดึงทุกแถวของรุ่นที่เลือก (ขนาด cm × จำนวน) มาเป็นชิ้นส่วนของแท็บตัดวัสดุ เรียงยาวสุดก่อน
+async function cutPullFromList() {
+  const name = document.getElementById('cutPullSelect').value;
+  if (!name) return uiAlert('กรุณาเลือกรุ่นจากรายการตัดก่อน');
+  if (!cutLoaded) { await loadCutData(); cutFillPullSelect(); }
+  const rows = cutData.filter(r => (r['ชื่อรุ่น'] || '').trim() === name && cutNumOf(r['ขนาด (cm)']) > 0)
+    .map(r => ({ len: String(cutNumOf(r['ขนาด (cm)'])), qty: String(cutNumOf(r['จำนวน']) || 1) }));
+  if (!rows.length) return uiAlert('รุ่นนี้ไม่มีแถวขนาด (cm) ที่ดึงได้');
+  const st = cutLoad();
+  const filled = st.rows.some(r => cutNumOf(r.len) > 0);
+  if (filled && !(await uiDialog('แทนที่ชิ้นส่วนเดิมด้วยค่าจากรายการตัด?', true))) return;
+  st.rows = rows; st.manual = false;
+  cutSortOnly(); cutSave();
+  renderCutRows(); renderCutResult();
+  toast(`ดึงค่ามา ${rows.length} ชิ้นส่วน`);
+}
+
 function renderCutCalc() {
   const st = cutLoad();
+  if (!cutLoaded) loadCutData().then(cutFillPullSelect); else cutFillPullSelect();
   document.getElementById('cutKerf').value = st.kerf;
   document.getElementById('cutCount').value = st.count;
   renderCutRows();
