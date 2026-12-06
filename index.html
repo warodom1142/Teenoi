@@ -2440,13 +2440,11 @@ function renderCutResult() {
       <div class="text-base font-extrabold text-slate-900">${v}</div>
       ${sub ? `<div class="text-[10px] font-semibold text-slate-500">${sub}</div>` : ''}</div>`).join('');
   const groups = r.groups.map(g => {
-    const pat = cutPatternOf(g.bar);
     const seq = g.bar.items.map(x => cutDisp(x.len)).join(' → ');
     const left = r.stock - g.bar.used, kerfUse = g.bar.items.length * r.kerf;
     const title = g.count > 1 ? `สแตนเลส เส้นที่ #${g.from + 1}–#${g.from + g.count} (${g.count} เส้น เหมือนกัน)` : `สแตนเลส เส้นที่ #${g.from + 1}`;
     return `<div class="p-3 bg-white border border-slate-200 rounded-2xl space-y-2">
       <div class="text-xs font-extrabold text-slate-800">${title}</div>
-      <div class="text-[11px] font-bold text-slate-700">${pat}</div>
       <div class="text-[11px] font-semibold text-slate-500">ลำดับตัด: ${seq} ซม.</div>
       ${cutBarHtml(g.bar, colorOf, r.stock)}
       <div class="flex justify-between text-[11px] font-bold"><span class="text-blue-700">ใช้ระยะการตัด : ${cutDisp(kerfUse)} ซม.</span><span class="text-emerald-700">เหลือ : ${cutDisp(left)} ซม.</span></div>
@@ -2463,8 +2461,9 @@ function calcCanvas() {
   const S = 2, W = 720, PAD = 24, TW = W - PAD * 2;
   const distinct = [...new Set(r.bars.flatMap(b => b.items.map(x => x.len)))].sort((a, b) => b - a);
   const colorOf = p => CUT_COLORS[distinct.indexOf(p) % CUT_COLORS.length];
-  const TILE_H = 62, GROUP_H = 138, GAP = 12;
-  const y0 = PAD + 60, y1 = y0 + TILE_H * 2 + 10 + 14;
+  const TILE_H = 62, GROUP_H = 124, GAP = 12;
+  const title = (cutLoad().title || '').trim();
+  const y0 = PAD + 60 + (title ? 26 : 0), y1 = y0 + TILE_H * 2 + 10 + 14;
   const H = y1 + r.groups.length * (GROUP_H + GAP) + PAD;
   const c = document.createElement('canvas');
   c.width = W * S; c.height = H * S;
@@ -2476,6 +2475,7 @@ function calcCanvas() {
   g.fillText('ผลการคำนวณตัดวัสดุ', PAD, PAD);
   g.fillStyle = '#475569'; g.font = `600 14px ${FONT}`;
   g.fillText(`วันที่ ${todayStr()} · สแตนเลสยาวเส้นละ ${cutDisp(r.stock)} ซม. · ระยะใบตัด ${cutLoad().kerf} ซม. · ${r.mult} ตัว`, PAD, PAD + 30);
+  if (title) { g.fillStyle = '#334155'; cutFitFont(g, title, TW, 17, 11, 700); g.fillText(title, PAD, PAD + 52); }
   const pctLeft = r.totalStock > 0 ? Math.round((r.totalLeft / r.totalStock) * 1000) / 10 : 0;
   const tiles = [
     ['วัสดุที่ต้องใช้', `${r.bars.length} เส้น`, `ยาวเส้นละ ${cutDisp(r.stock)} ซม.`],
@@ -2493,17 +2493,15 @@ function calcCanvas() {
     if (sub) { g.fillStyle = '#64748b'; g.font = `600 12px ${FONT}`; g.fillText(sub, x + 10, y + 46); }
   });
   r.groups.forEach((gr, gi) => {
-    const pat = cutPatternOf(gr.bar);
     const seq = `ลำดับตัด: ${gr.bar.items.map(x => cutDisp(x.len)).join(' → ')} ซม.`;
     const title = gr.count > 1 ? `สแตนเลส เส้นที่ #${gr.from + 1}–#${gr.from + gr.count} (${gr.count} เส้น เหมือนกัน)` : `สแตนเลส เส้นที่ #${gr.from + 1}`;
     const gy = y1 + gi * (GROUP_H + GAP), bx = PAD + 12, bw = TW - 24;
     g.fillStyle = '#ffffff'; g.fillRect(PAD, gy, TW, GROUP_H);
     g.strokeStyle = '#cbd5e1'; g.strokeRect(PAD + 0.5, gy + 0.5, TW - 1, GROUP_H - 1);
     g.fillStyle = '#1e293b'; g.font = `700 15px ${FONT}`; g.fillText(title, bx, gy + 10);
-    g.fillStyle = '#334155'; g.font = `600 13px ${FONT}`; g.fillText(pat, bx, gy + 30);
-    g.fillStyle = '#64748b'; cutFitFont(g, seq, bw, 12, 9, 500); g.fillText(seq, bx, gy + 50);
+    g.fillStyle = '#64748b'; cutFitFont(g, seq, bw, 12, 9, 500); g.fillText(seq, bx, gy + 30);
     let x = bx;
-    const by = gy + 70, bh = 36;
+    const by = gy + 54, bh = 36;
     gr.bar.items.forEach(it => {
       const w = (it.len / r.stock) * bw;
       g.fillStyle = colorOf(it.len); g.fillRect(x, by, w, bh);
@@ -2515,8 +2513,8 @@ function calcCanvas() {
     if (lw > 0) { g.fillStyle = '#f1f5f9'; g.fillRect(x, by, lw, bh); g.strokeStyle = '#64748b'; g.strokeRect(x + 0.5, by + 0.5, lw - 1, bh - 1); }
     const kerfUse = gr.bar.items.length * r.kerf, left = r.stock - gr.bar.used;
     g.font = `700 12px ${FONT}`;
-    g.fillStyle = '#1d4ed8'; g.fillText(`ใช้ระยะการตัด : ${cutDisp(kerfUse)} ซม.`, bx, gy + 114);
-    g.fillStyle = '#047857'; g.textAlign = 'right'; g.fillText(`เหลือ : ${cutDisp(left)} ซม.`, bx + bw, gy + 114); g.textAlign = 'left';
+    g.fillStyle = '#1d4ed8'; g.fillText(`ใช้ระยะการตัด : ${cutDisp(kerfUse)} ซม.`, bx, gy + 100);
+    g.fillStyle = '#047857'; g.textAlign = 'right'; g.fillText(`เหลือ : ${cutDisp(left)} ซม.`, bx + bw, gy + 100); g.textAlign = 'left';
   });
   return c;
 }
