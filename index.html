@@ -3451,7 +3451,7 @@ function cutTypeKind(type) {
   const t = String(type || '');
   if (/^ML/i.test(t)) return 'sheet';
   if (/แฟลต|flat/i.test(t)) return 'flat';
-  if (/\^|∠|⌐|⊿|<|ฉาก|angle/i.test(t)) return 'angle';
+  if (/\^|∠|∟|⌐|⊿|<|ฉาก|angle/i.test(t)) return 'angle';
   if (/▯|□|■|▢|▣||กล่อง|box/i.test(t)) return 'box';
   return 'other';
 }
@@ -3653,9 +3653,13 @@ function cutRenderPullBox(name) {
   group.rows.forEach(r => {
     const len = cutNumOf(r['ขนาด (cm)']);
     if (!len) return;
-    const part = r['BOM'] || r['ชนิด'] || '';
+    // ชนิดเดียวกัน = ชิ้นส่วนเดียวกัน (คอลัมน์ "รวม"/"BOM" เป็นยอดรวม ไม่ใช่ชื่อชิ้นส่วน)
+    const raw = String(r['ชนิด'] || '').trim();
+    const kind = cutTypeKind(raw);
+    const size = raw.replace(/^[^\w\dก-๙"”“]+/, '').trim();
+    const part = [CUT_KIND_LABEL[kind] || '', size].filter(Boolean).join(' ');
     const key = part;
-    if (!map.has(key)) map.set(key, { part, kind: cutTypeKind(r['ชนิด']), rows: [] });
+    if (!map.has(key)) map.set(key, { part, kind, rows: [] });
     map.get(key).rows.push({ len: String(len), qty: String(cutNumOf(r['จำนวน']) || 1), name: [part, short ? 'ของ ' + short : ''].filter(Boolean).join(' ') });
   });
   cutPullOpts = [...map.values()];
