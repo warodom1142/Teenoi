@@ -2324,7 +2324,8 @@ function renderCutCalc() {
 }
 function renderCutRows() {
   const st = cutLoad(), last = st.rows.length - 1;
-  document.getElementById('cutRows').innerHTML = st.rows.map((r, i) => `<div class="flex items-center gap-1">
+  document.getElementById('cutRows').innerHTML = st.rows.map((r, i) => `<div class="space-y-1">
+      <div class="flex items-center gap-1">
       <span class="w-5 text-center text-xs font-extrabold text-slate-500">${i + 1}</span>
       <div class="flex flex-col gap-0.5">
         <button type="button" onclick="cutMoveRow(${i}, -1)" ${i === 0 ? 'disabled' : ''} class="w-8 h-5 rounded bg-blue-600 text-white text-[10px] disabled:bg-slate-200 disabled:text-slate-400" aria-label="เลื่อนขึ้น"><i class="fa-solid fa-chevron-up"></i></button>
@@ -2335,6 +2336,8 @@ function renderCutRows() {
       <input type="text" inputmode="numeric" value="${esc(r.qty)}" placeholder="จำนวน" oninput="cutSetRow(${i}, 'qty', this.value)" onchange="cutRowChanged()" class="w-16 p-2 border border-slate-300 rounded-lg font-bold text-sm text-center bg-white">
       <span id="cutTot${i}" class="w-16 text-center text-[11px] font-extrabold text-violet-900 whitespace-nowrap">${esc(cutTotText(r))}</span>
       <button type="button" onclick="cutDelRow(${i})" class="w-9 h-9 rounded-lg bg-rose-100 text-rose-600" aria-label="ลบ"><i class="fa-solid fa-trash-can"></i></button>
+      </div>
+      <input type="text" value="${esc(r.name || '')}" placeholder="ชื่อชิ้นส่วน เช่น กล่อง 1&quot; ของ 229 12Q" oninput="cutSetRow(${i}, 'name', this.value)" class="ml-6 w-[calc(100%-1.5rem)] px-2 py-1 border border-slate-200 rounded-md text-[11px] font-semibold text-slate-700 bg-white">
     </div>`).join('');
 }
 function cutTotText(r) { const n = Math.floor(cutNumOf(r.qty)) * cutMult(); return n > 0 ? `= ${n} ท่อน` : '-'; }
@@ -2380,29 +2383,36 @@ function cutCompute() {
     if (!L) { out.errors.push(`ชิ้นส่วนลำดับ ${i + 1}: ยังไม่ได้กรอกความยาว`); return; }
     if (!q) { out.errors.push(`ชิ้นส่วนลำดับ ${i + 1}: ยังไม่ได้กรอกจำนวน`); return; }
     if (L + kerf > stockMm) { out.errors.push(`ชิ้นส่วนลำดับ ${i + 1}: ยาว ${cutDisp(L)} ซม. ยาวเกิน ${cutDisp(stockMm)} ซม.`); return; }
-    for (let k = 0; k < q * mult; k++) pieces.push(L);
+    for (let k = 0; k < q * mult; k++) pieces.push({ len: L, name: String(r.name || '').trim() });
   });
   if (out.errors.length) return out;
-  pieces.forEach(p => {
-    const need = p + kerf;
+  pieces.forEach(pc => {
+    const need = pc.len + kerf;
     let bar = out.bars.find(b => b.used + need <= stockMm + 1e-9);
     if (!bar) { bar = { items: [], used: 0 }; out.bars.push(bar); }
-    bar.items.push(p); bar.used += need;
+    bar.items.push(pc); bar.used += need;
   });
   out.bars.forEach((bar, i) => {
-    const sig = bar.items.join(','), last = out.groups[out.groups.length - 1];
+    const sig = bar.items.map(x => x.len + '|' + x.name).join(','), last = out.groups[out.groups.length - 1];
     if (last && last.sig === sig) last.count++; else out.groups.push({ sig, bar, count: 1, from: i });
   });
   out.totalPieces = pieces.length;
-  out.totalLen = pieces.reduce((a, b) => a + b, 0);
+  out.totalLen = pieces.reduce((a, b) => a + b.len, 0);
   out.totalStock = out.bars.length * stockMm;
   out.totalLeft = out.totalStock - out.totalLen - kerf * pieces.length;
   return out;
 }
+// ข้อความสรุปรูปแบบของเส้น เช่น "2 x 130 ซม. (กล่อง 1" ของ 229 12Q)"
+function cutPatternOf(bar) {
+  const counts = new Map();
+  bar.items.forEach(x => { const k = x.len + '|' + x.name; counts.set(k, (counts.get(k) || 0) + 1); });
+  return [...counts.entries()].sort((a, b) => Number(b[0].split('|')[0]) - Number(a[0].split('|')[0]))
+    .map(([k, n]) => { const [len, name] = k.split('|'); return `${n} x ${cutDisp(Number(len))} ซม.${name ? ` (${name})` : ''}`; }).join(' + ');
+}
 function cutBarHtml(bar, colorOf, stock) {
-  const segs = bar.items.map(p => {
-    const share = p / stock;
-    return `<div title="${cutDisp(p)} ซม." class="h-full flex items-center justify-center overflow-hidden border-r border-slate-500/40 text-[10px] font-extrabold text-slate-800" style="width:${(share * 100).toFixed(3)}%;background:${colorOf(p)}">${share >= 0.08 ? cutDisp(p) : ''}</div>`;
+  const segs = bar.items.map(x => {
+    const share = x.len / stock;
+    return `<div title="${esc(cutDisp(x.len))} ซม.${x.name ? ' ' + esc(x.name) : ''}" class="h-full flex items-center justify-center overflow-hidden border-r border-slate-500/40 text-[10px] font-extrabold text-slate-800" style="width:${(share * 100).toFixed(3)}%;background:${colorOf(x.len)}">${share >= 0.08 ? cutDisp(x.len) : ''}</div>`;
   }).join('');
   return `<div class="flex h-7 rounded-md overflow-hidden border border-slate-400 bg-white">${segs}<div class="h-full flex-1 bg-slate-100" style="min-width:0"></div></div>`;
 }
@@ -2419,7 +2429,7 @@ function renderCutResult() {
     return;
   }
   box.dataset.ok = '1';
-  const distinct = [...new Set(r.bars.flatMap(b => b.items))].sort((a, b) => b - a);
+  const distinct = [...new Set(r.bars.flatMap(b => b.items.map(x => x.len)))].sort((a, b) => b - a);
   const colorOf = p => CUT_COLORS[distinct.indexOf(p) % CUT_COLORS.length];
   const pctLeft = r.totalStock > 0 ? Math.round((r.totalLeft / r.totalStock) * 1000) / 10 : 0;
   const tiles = [
@@ -2432,10 +2442,8 @@ function renderCutResult() {
       <div class="text-base font-extrabold text-slate-900">${v}</div>
       ${sub ? `<div class="text-[10px] font-semibold text-slate-500">${sub}</div>` : ''}</div>`).join('');
   const groups = r.groups.map(g => {
-    const counts = new Map();
-    g.bar.items.forEach(p => counts.set(p, (counts.get(p) || 0) + 1));
-    const pat = [...counts.entries()].sort((a, b) => b[0] - a[0]).map(([p, n]) => `${n} x ${cutDisp(p)} ซม.`).join(' + ');
-    const seq = g.bar.items.map(p => cutDisp(p)).join(' → ');
+    const pat = cutPatternOf(g.bar);
+    const seq = g.bar.items.map(x => cutDisp(x.len)).join(' → ');
     const left = r.stock - g.bar.used, kerfUse = g.bar.items.length * r.kerf;
     const title = g.count > 1 ? `สแตนเลส เส้นที่ #${g.from + 1}–#${g.from + g.count} (${g.count} เส้น เหมือนกัน)` : `สแตนเลส เส้นที่ #${g.from + 1}`;
     return `<div class="p-3 bg-white border border-slate-200 rounded-2xl space-y-2">
@@ -2455,7 +2463,7 @@ function calcCanvas() {
   const r = cutCompute();
   if (r.errors.length || !r.bars.length) return null;
   const S = 2, W = 720, PAD = 24, TW = W - PAD * 2;
-  const distinct = [...new Set(r.bars.flatMap(b => b.items))].sort((a, b) => b - a);
+  const distinct = [...new Set(r.bars.flatMap(b => b.items.map(x => x.len)))].sort((a, b) => b - a);
   const colorOf = p => CUT_COLORS[distinct.indexOf(p) % CUT_COLORS.length];
   const TILE_H = 62, GROUP_H = 126, GAP = 12;
   const y0 = PAD + 60, y1 = y0 + TILE_H * 2 + 10 + 14;
@@ -2487,10 +2495,8 @@ function calcCanvas() {
     if (sub) { g.fillStyle = '#64748b'; g.font = `600 12px ${FONT}`; g.fillText(sub, x + 10, y + 46); }
   });
   r.groups.forEach((gr, gi) => {
-    const counts = new Map();
-    gr.bar.items.forEach(p => counts.set(p, (counts.get(p) || 0) + 1));
-    const pat = [...counts.entries()].sort((a, b) => b[0] - a[0]).map(([p, n]) => `${n} x ${cutDisp(p)} ซม.`).join(' + ');
-    const seq = `ลำดับตัด: ${gr.bar.items.map(p => cutDisp(p)).join(' → ')} ซม.`;
+    const pat = cutPatternOf(gr.bar);
+    const seq = `ลำดับตัด: ${gr.bar.items.map(x => cutDisp(x.len)).join(' → ')} ซม.`;
     const title = gr.count > 1 ? `สแตนเลส เส้นที่ #${gr.from + 1}–#${gr.from + gr.count} (${gr.count} เส้น เหมือนกัน)` : `สแตนเลส เส้นที่ #${gr.from + 1}`;
     const gy = y1 + gi * (GROUP_H + GAP), bx = PAD + 12, bw = TW - 24;
     g.fillStyle = '#ffffff'; g.fillRect(PAD, gy, TW, GROUP_H);
@@ -2500,11 +2506,11 @@ function calcCanvas() {
     g.fillStyle = '#64748b'; cutFitFont(g, seq, bw, 12, 9, 500); g.fillText(seq, bx, gy + 50);
     let x = bx;
     const by = gy + 70, bh = 26;
-    gr.bar.items.forEach(p => {
-      const w = (p / r.stock) * bw;
-      g.fillStyle = colorOf(p); g.fillRect(x, by, w, bh);
+    gr.bar.items.forEach(it => {
+      const w = (it.len / r.stock) * bw;
+      g.fillStyle = colorOf(it.len); g.fillRect(x, by, w, bh);
       g.strokeStyle = '#64748b'; g.strokeRect(x + 0.5, by + 0.5, w - 1, bh - 1);
-      if (w >= 40) { g.fillStyle = '#1e293b'; g.font = `700 11px ${FONT}`; g.textAlign = 'center'; g.fillText(cutDisp(p), x + w / 2, by + 8); g.textAlign = 'left'; }
+      if (w >= 40) { g.fillStyle = '#1e293b'; g.font = `700 11px ${FONT}`; g.textAlign = 'center'; g.fillText(cutDisp(it.len), x + w / 2, by + 8); g.textAlign = 'left'; }
       x += w;
     });
     const lw = bx + bw - x;
@@ -3648,12 +3654,21 @@ function cutRenderPullBox(name) {
     <div class="flex flex-wrap gap-1.5">${chips || '<span class="text-xs text-slate-500">ไม่มีแถวที่ดึงได้</span>'}</div>`;
   box.classList.remove('hidden');
 }
+// ชื่อรุ่นแบบสั้น ตัดรหัสและปั๊มออก เช่น "1307229 - RO 12Q สิทธิยนต์ ปั้มกาก" -> "RO 12Q สิทธิยนต์"
+function cutModelShort(name) {
+  const pump = cutPumpOf(name);
+  return String(name || '').replace(/^\s*\S+\s*-\s*/, '').replace(pump, '').replace(/\s+/g, ' ').trim();
+}
 async function cutPullKind(kind) {
   const name = (document.getElementById('cutModelName').textContent || '').trim();
   const group = cutGroups[name];
   if (!group) return uiAlert('กรุณาเลือกรุ่นก่อน');
+  const short = cutModelShort(name);
   const rows = group.rows.filter(r => cutTypeKind(r['ชนิด']) === kind && cutNumOf(r['ขนาด (cm)']) > 0)
-    .map(r => ({ len: String(cutNumOf(r['ขนาด (cm)'])), qty: String(cutNumOf(r['จำนวน']) || 1) }));
+    .map(r => {
+      const part = r['BOM'] || r['ชนิด'] || '';
+      return { len: String(cutNumOf(r['ขนาด (cm)'])), qty: String(cutNumOf(r['จำนวน']) || 1), name: [part, short ? 'ของ ' + short : ''].filter(Boolean).join(' ') };
+    });
   if (!rows.length) return uiAlert(`ไม่มีแถว${CUT_KIND_LABEL[kind]}ที่ดึงได้`);
   const st = cutLoad();
   const filled = st.rows.some(r => cutNumOf(r.len) > 0);
