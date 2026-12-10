@@ -1446,8 +1446,10 @@
                 const cx = toX(h.cumFromZero);
                 const hy = topBarY + barH / 2;
 
-                out.push(`<rect x="${cx - 58}" y="98" width="116" height="21" rx="6" fill="${lightMode ? '#e0f2fe' : '#082f49'}" stroke="${topHoleColor}" stroke-width="1.2" />`);
-                out.push(`<text x="${cx}" y="113" fill="${topHoleColor}" font-size="11" font-weight="800" text-anchor="middle">${h.shortLabel}: ${escapeXml(h.pipeInch)} (${h.spacingCm.toFixed(2)})</text>`);
+                const topTag = `${h.shortLabel}: ${escapeXml(h.pipeInch)} (${h.spacingCm.toFixed(2)} ซม.)`;
+                const topW = Math.max(116, topTag.length * 6.6 + 16);
+                out.push(`<rect x="${cx - topW / 2}" y="98" width="${topW}" height="21" rx="6" fill="${lightMode ? '#e0f2fe' : '#082f49'}" stroke="${topHoleColor}" stroke-width="1.2" />`);
+                out.push(`<text x="${cx}" y="113" fill="${topHoleColor}" font-size="11" font-weight="800" text-anchor="middle">${topTag}</text>`);
 
                 out.push(`<line x1="${lx}" y1="${hy}" x2="${lx - 10}" y2="140" stroke="${topHoleColor}" stroke-width="1.5" />`);
                 out.push(`<line x1="${rx}" y1="${hy}" x2="${rx + 10}" y2="140" stroke="${topHoleColor}" stroke-width="1.5" />`);
@@ -1479,8 +1481,10 @@
                 out.push(`<rect x="${rx - 12}" y="418" width="54" height="19" rx="5" fill="${bg}" stroke="${botHoleColor}" stroke-width="1.4" />`);
                 out.push(`<text x="${rx + 15}" y="431" fill="${botHoleColor}" font-size="11.5" font-weight="900" text-anchor="middle" font-family="monospace">${h.rightCum.toFixed(2)}</text>`);
 
-                out.push(`<rect x="${cx - 58}" y="443" width="116" height="21" rx="6" fill="${lightMode ? '#fef3c7' : '#451a03'}" stroke="${botHoleColor}" stroke-width="1.2" />`);
-                out.push(`<text x="${cx}" y="458" fill="${botHoleColor}" font-size="11" font-weight="800" text-anchor="middle">${h.shortLabel}: ${escapeXml(h.pipeInch)} (${h.spacingCm.toFixed(2)})</text>`);
+                const botTag = `${h.shortLabel}: ${escapeXml(h.pipeInch)} (${h.spacingCm.toFixed(2)} ซม.)`;
+                const botW = Math.max(116, botTag.length * 6.6 + 16);
+                out.push(`<rect x="${cx - botW / 2}" y="443" width="${botW}" height="21" rx="6" fill="${lightMode ? '#fef3c7' : '#451a03'}" stroke="${botHoleColor}" stroke-width="1.2" />`);
+                out.push(`<text x="${cx}" y="458" fill="${botHoleColor}" font-size="11" font-weight="800" text-anchor="middle">${botTag}</text>`);
             });
 
             out.push(`</g>`);
