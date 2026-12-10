@@ -1428,9 +1428,9 @@
                 out.push(`<text x="${(a + b) / 2}" y="${y + 15}" fill="${color}" font-size="11" font-weight="800" text-anchor="middle" font-family="monospace">${label}</text>`);
             };
             const c1x = toX(c1.cumFromZero), c2x = toX(c2.cumFromZero), c3x = toX(c3.cumFromZero);
-            lane(xHookEnd, c1x, 144, '#f59e0b', `+${f2(c1.cumFromZero - hookEnd)}`);
-            lane(c3x, xInner, 144, rightSteelColor, `−${f2(inner - c3.cumFromZero)}`);
-            lane(xHookEnd, c2x, 166, '#06b6d4', `+${f2(c2.cumFromZero - hookEnd)}`);
+            lane(xHookEnd, c1x, 166, '#f59e0b', `+${f2(c1.cumFromZero - hookEnd)}`);
+            lane(c3x, xInner, 166, rightSteelColor, `−${f2(inner - c3.cumFromZero)}`);
+            lane(xHookEnd, c2x, 144, '#06b6d4', `+${f2(c2.cumFromZero - hookEnd)}`);
 
             // ระยะห่างระหว่างเส้นคั่น CL1-CL2-CL3
             lane(c1x, c2x, 200, '#94a3b8', f2(c2.cumFromZero - c1.cumFromZero));
