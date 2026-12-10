@@ -1404,11 +1404,10 @@
 
             // เหล็กขวา: ต้นเหล็กขวา -> ขอบขวาสุด (ระดับเดียวกับเกี่ยว)
             const rMid = (xInner + xEnd) / 2;
-            const rTxt = `เหล็กขวา ${fmt(R)}`;
             out.push(`<line x1="${xInner}" y1="${yHook}" x2="${xEnd}" y2="${yHook}" stroke="${rightSteelColor}" stroke-width="2" />`);
             out.push(`<line x1="${xInner}" y1="${yHook - 6}" x2="${xInner}" y2="${yHook + 6}" stroke="${rightSteelColor}" stroke-width="1.8" />`);
             out.push(`<line x1="${xEnd}" y1="${yHook - 6}" x2="${xEnd}" y2="${yHook + 6}" stroke="${rightSteelColor}" stroke-width="1.8" />`);
-            out.push(chip(rMid, 282, rTxt, rightSteelColor, rTxt.length * 6.6 + 16));
+            out.push(`<text x="${rMid}" y="318" fill="${rightSteelColor}" font-size="12" font-weight="800" text-anchor="middle">${fmt(R)}</text>`);
 
             // ระยะโฟลว์ (17.6 -> ต้นเหล็กขวา) ไม่รวมเหล็กซ้ายและขวา
             const yFlow = 104;
