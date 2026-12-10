@@ -1463,6 +1463,8 @@ function planRowsOf(m) { return planAll.filter(r => String(r.month) === String(m
 const CUSTOM_CODE = 'CUSTOM';
 // รหัสงานลูกค้าเก็บเป็น CUSTOM:<รหัสตามบิล> (ถ้าไม่ระบุ เก็บเป็น CUSTOM เฉย ๆ)
 const isCustomCode = c => String(c || '').split(':')[0] === CUSTOM_CODE;
+// กุญแจค้นหาประวัติ: งานลูกค้า CUSTOM:<บิล> ถือเป็นรหัสเดียวกัน (เปลี่ยนบิลทีหลังไม่ทำให้การตัดหาย)
+const histKey = c => isCustomCode(c) ? CUSTOM_CODE : String(c);
 const customBillOf = c => { const t = String(c || ''); return t.includes(':') ? t.slice(t.indexOf(':') + 1) : ''; };
 function customEntry(code) {
   const metals = {};
@@ -1488,7 +1490,7 @@ let histIdx = null, histIdxSrc = null;
 function histIndex() {
   if (histIdxSrc !== historyJobs || !histIdx) {
     histIdx = new Map();
-    historyJobs.forEach(h => { if (h.cancelled) return; const k = h.jobCode + '|' + String(h.month); if (!histIdx.has(k)) histIdx.set(k, []); histIdx.get(k).push(h); });
+    historyJobs.forEach(h => { if (h.cancelled) return; const k = histKey(h.jobCode) + '|' + String(h.month); if (!histIdx.has(k)) histIdx.set(k, []); histIdx.get(k).push(h); });
     histIdxSrc = historyJobs;
   }
   return histIdx;
@@ -1502,7 +1504,7 @@ function planProgress(code, month, qty, planId) {
   let best = null;
   const entries = bomEntriesOf(code);
   const pumpsHere = new Set(entries.map(x => x.pump));
-  const cands = histIndex().get(String(code) + '|' + String(month)) || [];   // เฉพาะประวัติของรหัส+เดือนนี้
+  const cands = histIndex().get(histKey(code) + '|' + String(month)) || [];   // เฉพาะประวัติของรหัส+เดือนนี้
   const q = Number(qty) || 0;
   let singleRow = null;   // แถวเดียวของรหัสนี้ในเดือนนั้นหรือไม่ (คำนวณครั้งเดียว)
   entries.forEach(e => {
@@ -1962,7 +1964,7 @@ function openPlanHistory(i) {
   if (!r) return;
   // จับคู่ตามรหัส + เดือน (เทียบเดือนแบบ "11" กับ "2026-11" เป็นค่าเดียวกัน) แล้วเลือกรายการที่ตรงแถวแผนที่สุด
   const mk = monthKeyNum(planMonth);
-  const pool = historyJobs.filter(h => !h.cancelled && h.jobCode === String(r.code) && monthKeyNum(h.month) === mk);
+  const pool = historyJobs.filter(h => !h.cancelled && histKey(h.jobCode) === histKey(r.code) && monthKeyNum(h.month) === mk);
   const sameRow = h => (h.planRowId || '') === (r.id || '');
   const job = pool.find(h => sameRow(h) && Number(h.qty) === Number(r.qty)) || pool.find(sameRow)
     || pool.find(h => Number(h.qty) === Number(r.qty)) || (pool.length === 1 ? pool[0] : null);
@@ -1973,7 +1975,7 @@ function openPlanHistory(i) {
 
 // งานลูกค้า: แสดงสถานะ (ปิดงาน / ตัดแล้ว N ครั้ง) และปุ่มปิด/เปิดงาน
 function customCutCount(r) {
-  return historyJobs.filter(h => !h.cancelled && h.jobCode === String(r.code) && String(h.month || '') === String(planMonth)
+  return historyJobs.filter(h => !h.cancelled && histKey(h.jobCode) === histKey(r.code) && String(h.month || '') === String(planMonth)
     && (h.planRowId ? String(h.planRowId) === String(r.id || '') : true)).length;
 }
 function customStatusCell(r) {
@@ -2050,7 +2052,7 @@ async function togglePlanDoneRow(r) {
 function openCustomPlanRow(i) {
   const r = planRowsOf(planMonth)[i];
   if (!r) return;
-  const has = historyJobs.some(h => !h.cancelled && h.jobCode === String(r.code) && String(h.month || '') === String(planMonth)
+  const has = historyJobs.some(h => !h.cancelled && histKey(h.jobCode) === histKey(r.code) && String(h.month || '') === String(planMonth)
     && (h.planRowId ? String(h.planRowId) === String(r.id || '') : true));
   // ปิดงานแล้วและมีประวัติ -> ไปหน้าประวัติเลย / อื่นๆ -> กลับไปหน้าคำนวณ (เหล็กที่ตัดไปแล้วเป็นการ์ดอ่านอย่างเดียว)
   if (r.done && has) return openCancelledPlanHistory(i);   // จบแล้ว: ไปหน้าประวัติการตัด
@@ -2063,11 +2065,11 @@ function openCancelledPlanHistory(i) {
   if (!r) return;
   const pumps = new Set(bomEntriesOf(r.code).map(e => e.pump));
   const sameCodeRows = planRowsOf(planMonth).filter(x => x.code === r.code).length;
-  const jobs = historyJobs.filter(h => !h.cancelled && h.jobCode === String(r.code) && String(h.month || '') === String(planMonth)
+  const jobs = historyJobs.filter(h => !h.cancelled && histKey(h.jobCode) === histKey(r.code) && String(h.month || '') === String(planMonth)
     && (h.planRowId ? String(h.planRowId) === String(r.id || '') : sameCodeRows === 1)
     && (!r.pump || h.pump === r.pump || !pumps.has(h.pump)));
   // ไม่เจอแบบตรงรายแถว ให้ค้นจากรหัส+เดือนแทน (ดูในหน้าประวัติได้เอง)
-  const byCode = jobs.length ? jobs : historyJobs.filter(h => !h.cancelled && h.jobCode === String(r.code) && String(h.month || '') === String(planMonth));
+  const byCode = jobs.length ? jobs : historyJobs.filter(h => !h.cancelled && histKey(h.jobCode) === histKey(r.code) && String(h.month || '') === String(planMonth));
   if (!byCode.length) return uiAlert(`ยังไม่มีประวัติการตัดของ ${r.code}`);
   switchTab('history');
   if (byCode.length === 1) return openHistoryJob(byCode[0].id);
