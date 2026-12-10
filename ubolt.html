@@ -1362,8 +1362,8 @@
             const botHoleColor = lightMode ? '#b45309' : '#fbbf24';
 
             // ตำแหน่งแนวตั้ง (พิกัดจริงของ SVG)
-            const TOP_Y = 300, BAR_H = 22, TOP_HY = TOP_Y + BAR_H / 2;   // เหล็กฉากบน (อยู่บนสุด)
-            const POST_Y = 326;                                         // เสากลาง เริ่มใต้เหล็กฉากบน
+            const POST_Y = 326;                                         // ขอบบนเสากลาง (เหล็กกล่อง 3.8)
+            const TOP_Y = POST_Y, BAR_H = 22, TOP_HY = TOP_Y + BAR_H / 2;   // เหล็กฉากบน: ขอบบนเสมอขอบบนเหล็กกล่อง ไม่สูงเกิน
             const BEAM_Y = 470, BEAM_H = 24;                            // เหล็กกล่อง 3.8 ใต้เหล็กชิ้นที่ 2
             const BOT_Y = BEAM_Y + BEAM_H, BOT_HY = BOT_Y + BAR_H / 2;  // เหล็กฉากล่าง ติดใต้เหล็กกล่อง
 
