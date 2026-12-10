@@ -1607,306 +1607,67 @@
             ctx.closePath();
         }
 
-        function generateBlueprintCanvas(geo) {
-            const scaleFactor = 2;
-            const W = 1360;
-            const H = 690;
+        // รูปที่บันทึก/แชร์/คัดลอก วาดจาก SVG ชุดเดียวกับที่แสดงบนหน้าจอ (โหมดพื้นขาว) เพื่อให้ตรงกันเสมอ
+        async function generateBlueprintCanvas(geo) {
+            const W = 1120, H = 560, PAD = 24, HEAD = 96, scaleFactor = 2;
+            const SVG_NS = 'http://www.w3.org/2000/svg';
+            let tmp = document.getElementById('bpExportSvg');
+            if (!tmp) {
+                tmp = document.createElementNS(SVG_NS, 'svg');
+                tmp.id = 'bpExportSvg';
+                tmp.style.display = 'none';
+                document.body.appendChild(tmp);
+            }
+            buildBlueprintSVG('bpExportSvg', geo, true, 'exp');
+            tmp.setAttribute('xmlns', SVG_NS);
+            tmp.setAttribute('width', W);
+            tmp.setAttribute('height', H);
+            tmp.setAttribute('font-family', '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans Thai", sans-serif');
+            const svgText = new XMLSerializer().serializeToString(tmp);
+            const url = URL.createObjectURL(new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' }));
+            let img;
+            try {
+                img = await new Promise((resolve, reject) => {
+                    const im = new Image();
+                    im.onload = () => resolve(im);
+                    im.onerror = () => reject(new Error('วาดรูปแบบแปลนไม่สำเร็จ'));
+                    im.src = url;
+                });
+            } finally {
+                URL.revokeObjectURL(url);
+            }
+
+            const CW = W + PAD * 2, CH = HEAD + H + PAD;
             const canvas = document.createElement('canvas');
-            canvas.width = W * scaleFactor;
-            canvas.height = H * scaleFactor;
+            canvas.width = CW * scaleFactor;
+            canvas.height = CH * scaleFactor;
             const ctx = canvas.getContext('2d');
             ctx.scale(scaleFactor, scaleFactor);
 
             ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, W, H);
+            ctx.fillRect(0, 0, CW, CH);
 
-            // Header Banner
             ctx.fillStyle = '#0f172a';
-            ctx.fillRect(0, 0, W, 102);
+            ctx.fillRect(0, 0, CW, HEAD);
             ctx.fillStyle = '#fbbf24';
             ctx.font = 'bold 26px sans-serif';
-            ctx.fillText('แบบแปลนระยะมาร์คเจาะรู U-BOLT (PIPE FLOW)', 40, 44);
-
+            ctx.textAlign = 'left';
+            ctx.fillText('แบบแปลนระยะมาร์คเจาะรู U-BOLT (PIPE FLOW)', PAD, 42);
+            const f2 = (v) => Number(v).toFixed(2);
             ctx.fillStyle = '#e2e8f0';
-            ctx.font = 'bold 16.5px monospace';
+            ctx.font = 'bold 15px monospace';
             ctx.fillText(
-                `รวม ${geo.total.toFixed(2)} | เหล็กซ้าย ${geo.leftSteel.toFixed(2)} | เกี่ยว ${geo.hook.toFixed(2)} (รวม ${geo.startInner.toFixed(2)}) | CL1: ${geo.centers[0].cumFromZero.toFixed(2)} | CL2: ${geo.centers[1].cumFromZero.toFixed(2)} | CL3: ${geo.centers[2].cumFromZero.toFixed(2)} | เหล็กขวา ${geo.rightSteel.toFixed(2)}`,
-                40, 82
+                `รวม ${f2(geo.total)} | เกี่ยว ${f2(geo.startInner)} | CL1 ${f2(geo.centers[0].cumFromZero)} | CL2 ${f2(geo.centers[1].cumFromZero)} | CL3 ${f2(geo.centers[2].cumFromZero)}`,
+                PAD, 74
             );
 
-            // Blueprint Frame
-            const boxX = 36;
-            const boxY = 122;
-            const boxW = W - 72;
-            const boxH = 532;
-            drawRoundRect(ctx, boxX, boxY, boxW, boxH, 16);
-            ctx.fillStyle = '#f8fafc';
-            ctx.fill();
-            ctx.strokeStyle = '#cbd5e1';
-            ctx.lineWidth = 2;
-            ctx.stroke();
-
-            const padL = boxX + 68;
-            const padR = boxX + boxW - 68;
-            const drawW = padR - padL;
-            const toX = (cm) => padL + (cm / Math.max(geo.total, 1)) * drawW;
-
-            const x0 = toX(0);
-            const xLeftSteelEnd = toX(geo.leftSteel);
-            const xHook = toX(geo.startInner);
-            const xRightSteelStart = toX(geo.endInner);
-            const xEnd = toX(geo.total);
-
-            const topBarY = 290;
-            const botBarY = 420;
-            const barH = 26;
-
-            // Top Overall Dimension Line
-            ctx.strokeStyle = '#334155';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(x0, 148);
-            ctx.lineTo(xEnd, 148);
-            ctx.moveTo(x0, 140);
-            ctx.lineTo(x0, 156);
-            ctx.moveTo(xEnd, 140);
-            ctx.lineTo(xEnd, 156);
-            ctx.stroke();
-
-            ctx.fillStyle = '#f8fafc';
-            ctx.fillRect((x0 + xEnd) / 2 - 140, 135, 280, 24);
-            ctx.fillStyle = '#0f172a';
-            ctx.font = 'bold 16px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(`ความยาวรวมทั้งหมด: ${geo.total.toFixed(2)} ซม.`, (x0 + xEnd) / 2, 153);
-
-            // Sub-dimensions: Left Steel, Hook Total, Right Steel
-            ctx.strokeStyle = '#475569';
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            ctx.moveTo(x0, 178);
-            ctx.lineTo(xLeftSteelEnd, 178);
-            ctx.stroke();
-            ctx.fillStyle = '#334155';
-            ctx.font = 'bold 11.5px sans-serif';
-            ctx.fillText(geo.leftSteel.toFixed(2), (x0 + xLeftSteelEnd) / 2, 172);
-            // Sub-dimensions: Hook Total
-            const hookMidCanvasX = (xLeftSteelEnd + xHook) / 2;
-            const hookCanvasLabel = `เกี่ยวเหล็ก ${geo.leftSteel.toFixed(1).replace(/\.0$/, '')}+${geo.hook.toFixed(1).replace(/\.0$/, '')}=${geo.startInner.toFixed(1).replace(/\.0$/, '')}`;
-            ctx.strokeStyle = '#0284c7';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(xLeftSteelEnd, 180);
-            ctx.lineTo(xHook, 180);
-            ctx.moveTo(xLeftSteelEnd, 174);
-            ctx.lineTo(xLeftSteelEnd, 186);
-            ctx.moveTo(xHook, 174);
-            ctx.lineTo(xHook, 186);
-            ctx.stroke();
-            ctx.fillStyle = '#f8fafc';
-            ctx.fillRect(hookMidCanvasX - 102, 158, 204, 18);
-            ctx.fillStyle = '#0369a1';
-            ctx.font = 'bold 12px sans-serif';
-            ctx.fillText(hookCanvasLabel, hookMidCanvasX, 171);
-
-            ctx.strokeStyle = '#be123c';
-            ctx.lineWidth = 1.8;
-            ctx.beginPath();
-            ctx.moveTo(xRightSteelStart, 178);
-            ctx.lineTo(xEnd, 178);
-            ctx.stroke();
-            ctx.fillStyle = '#be123c';
-            ctx.font = 'bold 11.5px sans-serif';
-            ctx.fillText(geo.rightSteel.toFixed(2), (xRightSteelStart + xEnd) / 2, 172);
-
-            // Scales measured from total hook reference (startInner) on staggered lanes
-            const canvasLanes = [
-                { y: 196, color: '#d97706' },
-                { y: 214, color: '#0284c7' },
-                { y: 196, color: '#be123c' }
-            ];
-            geo.centers.forEach((c, i) => {
-                const cx = toX(c.cumFromZero);
-                const fromHookTotal = Number((c.cumFromZero - geo.startInner).toFixed(2));
-                const lane = canvasLanes[i] || { y: 204, color: '#334155' };
-                const minX = Math.min(xHook, cx);
-                const maxX = Math.max(xHook, cx);
-                if (maxX - minX > 4) {
-                    const midX = (minX + maxX) / 2;
-                    ctx.save();
-                    ctx.setLineDash([4, 3]);
-                    ctx.strokeStyle = lane.color;
-                    ctx.lineWidth = 1.5;
-                    ctx.beginPath();
-                    ctx.moveTo(minX, lane.y + 7);
-                    ctx.lineTo(maxX, lane.y + 7);
-                    ctx.stroke();
-                    ctx.restore();
-                    ctx.fillStyle = lane.color;
-                    ctx.font = 'bold 11px sans-serif';
-                    ctx.fillText(`${c.shortLabel}: +${fromHookTotal.toFixed(2)} (${c.cumFromZero.toFixed(2)})`, midX, lane.y + 3);
-                }
-            });
-
-            // Top Holes
-            geo.topHoles.forEach((h) => {
-                const lx = toX(h.leftCum);
-                const rx = toX(h.rightCum);
-                const cx = toX(h.cumFromZero);
-                const hy = topBarY + barH / 2;
-
-                drawRoundRect(ctx, cx - 64, 232, 128, 22, 6);
-                ctx.fillStyle = '#e0f2fe';
-                ctx.fill();
-                ctx.strokeStyle = '#0284c7';
-                ctx.lineWidth = 1.5;
-                ctx.stroke();
-                ctx.fillStyle = '#0369a1';
-                ctx.font = 'bold 12px sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText(`${h.shortLabel}: ${h.pipeInch} (${h.spacingCm.toFixed(2)})`, cx, 247);
-
-                ctx.strokeStyle = '#0284c7';
-                ctx.lineWidth = 1.8;
-                ctx.beginPath();
-                ctx.moveTo(lx, hy);
-                ctx.lineTo(lx - 12, 272);
-                ctx.moveTo(rx, hy);
-                ctx.lineTo(rx + 12, 272);
-                ctx.stroke();
-
-                [lx, rx].forEach((hx) => {
-                    ctx.beginPath();
-                    ctx.arc(hx, hy, 7.5, 0, Math.PI * 2);
-                    ctx.fillStyle = h.punched ? '#10b981' : '#ffffff';
-                    ctx.fill();
-                    ctx.strokeStyle = '#0284c7';
-                    ctx.lineWidth = 3;
-                    ctx.stroke();
-                });
-
-                drawRoundRect(ctx, lx - 48, 258, 62, 22, 5);
-                ctx.fillStyle = '#ffffff';
-                ctx.fill();
-                ctx.strokeStyle = '#0284c7';
-                ctx.lineWidth = 1.6;
-                ctx.stroke();
-                ctx.fillStyle = '#0369a1';
-                ctx.font = 'bold 13px monospace';
-                ctx.fillText(h.leftCum.toFixed(2), lx - 17, 273);
-
-                drawRoundRect(ctx, rx - 14, 258, 62, 22, 5);
-                ctx.fillStyle = '#ffffff';
-                ctx.fill();
-                ctx.strokeStyle = '#0284c7';
-                ctx.lineWidth = 1.6;
-                ctx.stroke();
-                ctx.fillStyle = '#0369a1';
-                ctx.fillText(h.rightCum.toFixed(2), rx + 17, 273);
-            });
-
-            // Bottom Holes
-            geo.bottomHoles.forEach((h) => {
-                const lx = toX(h.leftCum);
-                const rx = toX(h.rightCum);
-                const cx = toX(h.cumFromZero);
-                const hy = botBarY + barH / 2;
-
-                ctx.strokeStyle = '#d97706';
-                ctx.lineWidth = 1.8;
-                ctx.beginPath();
-                ctx.moveTo(lx, hy);
-                ctx.lineTo(lx - 12, 540);
-                ctx.moveTo(rx, hy);
-                ctx.lineTo(rx + 12, 540);
-                ctx.stroke();
-
-                [lx, rx].forEach((hx) => {
-                    ctx.beginPath();
-                    ctx.arc(hx, hy, 7.5, 0, Math.PI * 2);
-                    ctx.fillStyle = h.punched ? '#10b981' : '#ffffff';
-                    ctx.fill();
-                    ctx.strokeStyle = '#d97706';
-                    ctx.lineWidth = 3;
-                    ctx.stroke();
-                });
-
-                drawRoundRect(ctx, lx - 48, 536, 62, 22, 5);
-                ctx.fillStyle = '#ffffff';
-                ctx.fill();
-                ctx.strokeStyle = '#d97706';
-                ctx.lineWidth = 1.6;
-                ctx.stroke();
-                ctx.fillStyle = '#b45309';
-                ctx.font = 'bold 13px monospace';
-                ctx.textAlign = 'center';
-                ctx.fillText(h.leftCum.toFixed(2), lx - 17, 551);
-
-                drawRoundRect(ctx, rx - 14, 536, 62, 22, 5);
-                ctx.fillStyle = '#ffffff';
-                ctx.fill();
-                ctx.strokeStyle = '#d97706';
-                ctx.lineWidth = 1.6;
-                ctx.stroke();
-                ctx.fillStyle = '#b45309';
-                ctx.fillText(h.rightCum.toFixed(2), rx + 17, 551);
-
-                drawRoundRect(ctx, cx - 64, 564, 128, 22, 6);
-                ctx.fillStyle = '#fef3c7';
-                ctx.fill();
-                ctx.strokeStyle = '#d97706';
-                ctx.lineWidth = 1.5;
-                ctx.stroke();
-                ctx.fillStyle = '#b45309';
-                ctx.font = 'bold 12px sans-serif';
-                ctx.fillText(`${h.shortLabel}: ${h.pipeInch} (${h.spacingCm.toFixed(2)})`, cx, 579);
-            });
-
-            // Bottom Ruler (non-overlapping tick labels)
-            const rulerY = 612;
-            ctx.strokeStyle = '#475569';
-            ctx.lineWidth = 1.8;
-            ctx.beginPath();
-            ctx.moveTo(x0, rulerY);
-            ctx.lineTo(xEnd, rulerY);
-            ctx.stroke();
-
-            const ticks = [
-                { val: 0, label: '0.00', yOffset: 18 },
-                { val: geo.leftSteel, label: geo.leftSteel.toFixed(2), yOffset: 18 },
-                { val: geo.startInner, label: geo.startInner.toFixed(2), yOffset: 31 },
-                { val: geo.centers[0].cumFromZero, label: geo.centers[0].cumFromZero.toFixed(2), yOffset: 18 },
-                { val: geo.centers[1].cumFromZero, label: geo.centers[1].cumFromZero.toFixed(2), yOffset: 18 },
-                { val: geo.centers[2].cumFromZero, label: geo.centers[2].cumFromZero.toFixed(2), yOffset: 18 },
-                { val: geo.endInner, label: geo.endInner.toFixed(2), yOffset: 31 },
-                { val: geo.total, label: geo.total.toFixed(2), yOffset: 18 }
-            ];
-            ctx.fillStyle = '#1e293b';
-            ctx.font = 'bold 12px monospace';
-            ctx.textAlign = 'center';
-            let lastCanvasTickX = -999;
-            let lastCanvasTickY = -1;
-            ticks.forEach(t => {
-                const tx = toX(t.val);
-                ctx.beginPath();
-                ctx.moveTo(tx, rulerY - 6);
-                ctx.lineTo(tx, rulerY + 6);
-                ctx.stroke();
-                let yPos = rulerY + t.yOffset;
-                if (Math.abs(tx - lastCanvasTickX) < 46 && yPos === lastCanvasTickY) {
-                    yPos = rulerY + (t.yOffset === 18 ? 31 : 18);
-                }
-                lastCanvasTickX = tx;
-                lastCanvasTickY = yPos;
-                ctx.fillText(t.label, tx, yPos);
-            });
-
+            ctx.drawImage(img, PAD, HEAD, W, H);
             return canvas;
         }
 
         async function copyBlueprintImageForLine(fromLandscape) {
             const geo = getGeometryData();
-            const canvas = generateBlueprintCanvas(geo);
+            const canvas = await generateBlueprintCanvas(geo);
             lastGeneratedImageDataUrl = canvas.toDataURL('image/png');
             document.getElementById('blueprintPreviewImg').src = lastGeneratedImageDataUrl;
 
