@@ -725,7 +725,7 @@
                         <input type="number" id="leftHookOffset" step="0.05" value="10.00" oninput="onFrameInput('hook')" class="input-big cyan">
                         <span style="font-weight: 800; color: #64748b; font-size: 0.8rem;">ซม.</span>
                     </div>
-                    <div class="input-hint">รวมเหล็ก (<span id="hintHookFormula">10.00 + 3.80</span>): <span id="hintStartInner" style="color: #38bdf8; font-weight: 800;">13.80</span> ซม.</div>
+                    <div class="input-hint">รวมเหล็ก (<span id="hintHookFormula">10.00 + 3.80</span>): <span id="hintStartInner" style="color: #38bdf8; font-weight: 800;">13.80</span> ซม. | ปลายเหล็กเกี่ยว: <span id="hintHookEnd" style="color: #38bdf8; font-weight: 800;">17.60</span> ซม.</div>
                 </div>
 
                 <div class="input-box rose">
@@ -1130,6 +1130,7 @@
             document.getElementById('hintLeftEnd').textContent = geo.leftSteel.toFixed(2);
             document.getElementById('hintHookFormula').textContent = `${geo.hook.toFixed(2)} + ${geo.leftSteel.toFixed(2)}`;
             document.getElementById('hintStartInner').textContent = geo.startInner.toFixed(2);
+            document.getElementById('hintHookEnd').textContent = (geo.startInner + geo.leftSteel).toFixed(2);
             document.getElementById('hintEndInner').textContent = geo.endInner.toFixed(2);
             document.getElementById('hintTotalEnd').textContent = geo.total.toFixed(2);
             document.getElementById('hintTotalEnd2').textContent = geo.total.toFixed(2);
@@ -1429,6 +1430,11 @@
                 out.push(`<rect x="${x0}" y="156" width="${xLeftSteelEnd - x0}" height="248" fill="url(#hatch_${prefix})" stroke="${steelStroke}" stroke-width="2.4" />`);
                 out.push(steelLabel((x0 + xLeftSteelEnd) / 2, `เหล็กกล่อง ${fmt(geo.leftSteel)}`));
             }
+            // เหล็กเกี่ยว (ท่อนที่สอง) อยู่ตำแหน่ง จุดเกี่ยว -> จุดเกี่ยว + ความหนาเหล็ก
+            const xHookEnd = toX(geo.startInner + geo.leftSteel);
+            if (xHookEnd > xHook) {
+                out.push(`<rect x="${xHook}" y="156" width="${xHookEnd - xHook}" height="248" fill="url(#hatch_${prefix})" stroke="${steelStroke}" stroke-width="2.4" />`);
+            }
             if (xEnd > xRightSteelStart) {
                 out.push(`<rect x="${xRightSteelStart}" y="156" width="${xEnd - xRightSteelStart}" height="248" fill="url(#hatch_${prefix})" stroke="${steelStroke}" stroke-width="2.4" />`);
                 out.push(steelLabel((xRightSteelStart + xEnd) / 2, `เหล็กกล่อง ${fmt(geo.rightSteel)}`));
@@ -1519,11 +1525,11 @@
             // 2) เกี่ยว: วัดจาก 0.00 ถึงจุดเกี่ยว = เหล็ก + ระยะเกี่ยว (ไม่มีสเกลเหล็กซ้ายแยก)
             const yDim = 58;
             const chip = (cx, y, text, color, w) => `<rect x="${cx - w / 2}" y="${y}" width="${w}" height="16" rx="4" fill="${bg}" stroke="${color}" stroke-width="1" /><text x="${cx}" y="${y + 12}" fill="${color}" font-size="11" font-weight="800" text-anchor="middle">${text}</text>`;
-            const hookMid = (x0 + xHook) / 2;
-            const hookTxt = `เกี่ยวเหล็ก ${fmt(geo.leftSteel)} + ${fmt(geo.hook)} = ${fmt(geo.startInner)}`;
-            out.push(`<line x1="${x0}" y1="${yDim}" x2="${xHook}" y2="${yDim}" stroke="${hookColor}" stroke-width="2" />`);
+            const hookMid = (x0 + xHookEnd) / 2;
+            const hookTxt = `เกี่ยวเหล็ก ${fmt(geo.leftSteel)} + ${fmt(geo.hook)} + ${fmt(geo.leftSteel)} = ${fmt(geo.startInner + geo.leftSteel)}`;
+            out.push(`<line x1="${x0}" y1="${yDim}" x2="${xHookEnd}" y2="${yDim}" stroke="${hookColor}" stroke-width="2" />`);
             out.push(`<line x1="${x0}" y1="${yDim - 6}" x2="${x0}" y2="${yDim + 6}" stroke="${hookColor}" stroke-width="1.8" />`);
-            out.push(`<line x1="${xHook}" y1="${yDim - 6}" x2="${xHook}" y2="${yDim + 6}" stroke="${hookColor}" stroke-width="1.8" />`);
+            out.push(`<line x1="${xHookEnd}" y1="${yDim - 6}" x2="${xHookEnd}" y2="${yDim + 6}" stroke="${hookColor}" stroke-width="1.8" />`);
             out.push(chip(hookMid, 36, hookTxt, hookColor, hookTxt.length * 6.6 + 16));
 
             // 3) เหล็กขวา: จากจุดเริ่มเหล็กขวา ถึงขอบขวาสุด
@@ -1559,6 +1565,7 @@
             const ticks = [
                 { val: 0, label: '0.00', row: 17 },
                 { val: geo.startInner, label: (geo.startInner).toFixed(2), row: 31 },
+                { val: geo.startInner + geo.leftSteel, label: (geo.startInner + geo.leftSteel).toFixed(2), row: 31 },
                 { val: c1.cumFromZero, label: (c1.cumFromZero).toFixed(2), row: 17 },
                 { val: c2.cumFromZero, label: (c2.cumFromZero).toFixed(2), row: 17 },
                 { val: c3.cumFromZero, label: (c3.cumFromZero).toFixed(2), row: 17 },
