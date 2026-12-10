@@ -533,18 +533,48 @@
         .landscape-stage {
             flex: 1;
             overflow: auto;
-            padding: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            padding: 8px 8px 70px;
+            -webkit-overflow-scrolling: touch;
         }
 
         .landscape-stage svg {
             width: 100%;
             height: auto;
-            max-height: 100%;
             display: block;
+            margin: 0 auto;
         }
+
+        /* แถบควบคุมลอยด้านล่าง (ไม่มีหัวการ์ด) */
+        .fs-controls {
+            position: fixed;
+            left: 50%;
+            bottom: 10px;
+            transform: translateX(-50%);
+            z-index: 2;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+            padding: 6px;
+            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.88);
+            max-width: calc(100% - 16px);
+        }
+
+        .fs-btn {
+            border: 0;
+            border-radius: 8px;
+            padding: 8px 11px;
+            background: #1e293b;
+            color: #e2e8f0;
+            font-weight: 700;
+            font-size: 0.82rem;
+            cursor: pointer;
+        }
+
+        .fs-label { min-width: 58px; }
+        .fs-line { background: #06C755; color: #ffffff; }
+        .fs-close { background: #d97706; color: #ffffff; }
 
         @media screen and (orientation: portrait) {
             .landscape-overlay.auto-rotate-portrait {
@@ -596,22 +626,17 @@
 
     <!-- Full-Screen Horizontal (Landscape) Blueprint Modal -->
     <div id="landscapeModal" class="landscape-overlay auto-rotate-portrait">
-        <div class="landscape-topbar">
-            <div style="min-width: 0;">
-                <div style="font-size: 0.92rem; font-weight: 800; color: #ffffff;">แบบแปลนขยายแนวนอน (Full-Screen Blueprint)</div>
-                <div id="landscapeSubtitle" class="mono" style="font-size: 0.72rem; color: #fbbf24; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                    รวม 78.50 ซม. | เหล็กซ้าย 3.80 | เกี่ยว 10.00 (รวม 13.80) | CL1: 16.80 | CL2: 43.25 | CL3: 69.70 | เหล็กขวา 3.80
-                </div>
-            </div>
-            <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-                <button id="toggleRotateBtn" onclick="togglePortraitRotation()" class="btn btn-slate">หมุนจอตั้ง/นอน</button>
-                <button id="toggleFsThemeBtn" onclick="toggleLandscapeTheme()" class="btn btn-slate">พื้นสว่าง/มืด</button>
-                <button onclick="copyBlueprintImageForLine(true)" class="btn btn-line">คัดลอกรูปแปลน</button>
-                <button onclick="closeLandscapeModal()" class="btn btn-amber">ปิดขยาย</button>
-            </div>
-        </div>
         <div id="landscapeBody" class="landscape-stage">
-            <svg id="fsBlueprintSvg" viewBox="0 0 1120 490" xmlns="http://www.w3.org/2000/svg"></svg>
+            <svg id="fsBlueprintSvg" viewBox="0 0 1120 560" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+        <div class="fs-controls no-print">
+            <button onclick="fsZoomBy(-0.25)" class="fs-btn" aria-label="ซูมออก">−</button>
+            <button id="fsZoomLabel" onclick="fsZoomReset()" class="fs-btn fs-label">100%</button>
+            <button onclick="fsZoomBy(0.25)" class="fs-btn" aria-label="ซูมเข้า">+</button>
+            <button id="toggleRotateBtn" onclick="togglePortraitRotation()" class="fs-btn">หมุนจอ</button>
+            <button id="toggleFsThemeBtn" onclick="toggleLandscapeTheme()" class="fs-btn">สว่าง/มืด</button>
+            <button onclick="copyBlueprintImageForLine(true)" class="fs-btn fs-line">คัดลอกรูป</button>
+            <button onclick="closeLandscapeModal()" class="fs-btn fs-close">ปิด</button>
         </div>
     </div>
 
@@ -1553,10 +1578,47 @@
         // =========================================================================
         // 6. FULL-SCREEN HORIZONTAL (LANDSCAPE) MODAL
         // =========================================================================
+        // ซูมแบบแปลนเต็มจอ (ปุ่ม / พินช์สองนิ้ว / Ctrl+ล้อเมาส์) และเลื่อนดูด้วยการลาก/เลื่อนปกติ
+        const FS_ZOOM = { z: 1, min: 1, max: 4 };
+        function fsSetZoom(z) {
+            const st = document.getElementById('landscapeBody');
+            const oldZ = FS_ZOOM.z;
+            FS_ZOOM.z = Math.min(FS_ZOOM.max, Math.max(FS_ZOOM.min, z));
+            const svg = document.getElementById('fsBlueprintSvg');
+            svg.style.width = (FS_ZOOM.z * 100) + '%';
+            document.getElementById('fsZoomLabel').textContent = Math.round(FS_ZOOM.z * 100) + '%';
+            // คงจุดกลางของจอไว้ตอนซูม
+            const ratio = FS_ZOOM.z / oldZ;
+            st.scrollLeft = (st.scrollLeft + st.clientWidth / 2) * ratio - st.clientWidth / 2;
+            st.scrollTop = (st.scrollTop + st.clientHeight / 2) * ratio - st.clientHeight / 2;
+        }
+        function fsZoomBy(d) { fsSetZoom(FS_ZOOM.z + d); }
+        function fsZoomReset() { fsSetZoom(1); }
+
+        (function initFsGestures() {
+            const st = document.getElementById('landscapeBody');
+            let d0 = 0, z0 = 1;
+            const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+            st.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 2) { d0 = dist(e.touches); z0 = FS_ZOOM.z; }
+            }, { passive: true });
+            st.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 2 && d0 > 0) {
+                    e.preventDefault();
+                    fsSetZoom(z0 * dist(e.touches) / d0);
+                }
+            }, { passive: false });
+            st.addEventListener('touchend', () => { d0 = 0; }, { passive: true });
+            st.addEventListener('wheel', (e) => {
+                if (e.ctrlKey) { e.preventDefault(); fsZoomBy(e.deltaY < 0 ? 0.2 : -0.2); }
+            }, { passive: false });
+        })();
+
         function openLandscapeModal() {
             landscapeState.open = true;
             const modal = document.getElementById('landscapeModal');
             modal.classList.add('open');
+            fsSetZoom(1);
             renderLandscapeModalContent();
         }
 
@@ -1581,8 +1643,6 @@
 
         function renderLandscapeModalContent() {
             const geo = getGeometryData();
-            document.getElementById('landscapeSubtitle').textContent =
-                `รวม ${geo.total.toFixed(2)} ซม. | เหล็กซ้าย ${geo.leftSteel.toFixed(2)} | เกี่ยว ${geo.hook.toFixed(2)} (รวม ${geo.startInner.toFixed(2)}) | CL1: ${geo.centers[0].cumFromZero.toFixed(2)} | CL2: ${geo.centers[1].cumFromZero.toFixed(2)} | CL3: ${geo.centers[2].cumFromZero.toFixed(2)} | เหล็กขวา ${geo.rightSteel.toFixed(2)}`;
             buildBlueprintSVG('fsBlueprintSvg', geo, landscapeState.lightMode, 'fs');
         }
 
