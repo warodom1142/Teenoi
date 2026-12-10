@@ -137,6 +137,16 @@
             color: #ffffff;
         }
 
+        /* แถวปุ่มด้านบน (ไม่มีหัวการ์ด ไม่ตรึงไว้) */
+        .ubolt-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 12px 16px 0;
+        }
+
         /* Main Container */
         .container {
             max-width: 1180px;
@@ -643,23 +653,12 @@
     </div>
 
     <!-- Header -->
-    <header class="app-header no-print">
-        <div class="header-inner">
-            <div class="brand">
-                <div class="brand-badge">U</div>
-                <div>
-                    <h1 class="brand-title">คำนวณระยะมาร์คเจาะรู U-Bolt (Pipe Flow)</h1>
-                    <div class="brand-sub">กรอบเหล็ก 1.5" ชิดซ้าย-ขวา • เกี่ยว 10+3.8 = 13.80 ซม.</div>
-                </div>
-            </div>
-            <div class="header-actions">
-                <button onclick="resetToDefault()" class="btn btn-slate">ค่ามาตรฐาน</button>
-                <button onclick="openLandscapeModal()" class="btn btn-blue">ขยายแนวนอน</button>
-                <button onclick="copyBlueprintImageForLine(false)" class="btn btn-line">คัดลอกรูปแปลนส่ง LINE</button>
-                <button onclick="window.print()" class="btn btn-amber">พิมพ์ใบงาน</button>
-            </div>
-        </div>
-    </header>
+    <div class="ubolt-actions no-print">
+        <button onclick="resetToDefault()" class="btn btn-slate">ค่ามาตรฐาน</button>
+        <button onclick="openLandscapeModal()" class="btn btn-blue">ขยายแนวนอน</button>
+        <button onclick="copyBlueprintImageForLine(false)" class="btn btn-line">คัดลอกรูปแปลนส่ง LINE</button>
+        <button onclick="window.print()" class="btn btn-amber">พิมพ์ใบงาน</button>
+    </div>
 
     <main class="container">
 
@@ -922,11 +921,6 @@
             UBOLT_NUM_KEYS.forEach(k => { document.getElementById(k).value = appState[k].toFixed(2); });
             document.getElementById('unitCmBtn').classList.toggle('active', appState.displayUnit === 'cm');
             document.getElementById('unitMmBtn').classList.toggle('active', appState.displayUnit === 'mm');
-        }
-
-        // แจ้งหน้าหลัก (index.html) ให้ขยาย iframe เต็มจอตอนเปิดแบบแปลนเต็มจอ
-        function notifyFullscreen(open) {
-            try { window.parent.postMessage({ ubolt: 'fs', open: !!open }, '*'); } catch (e) { /* เปิดตรงๆ ไม่มี parent */ }
         }
 
         let lastGeneratedImageBlob = null;
@@ -1563,14 +1557,12 @@
             landscapeState.open = true;
             const modal = document.getElementById('landscapeModal');
             modal.classList.add('open');
-            notifyFullscreen(true);
             renderLandscapeModalContent();
         }
 
         function closeLandscapeModal() {
             landscapeState.open = false;
             document.getElementById('landscapeModal').classList.remove('open');
-            notifyFullscreen(false);
         }
 
         function togglePortraitRotation() {

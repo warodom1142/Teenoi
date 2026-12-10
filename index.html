@@ -150,7 +150,6 @@ html.dark .hist-plan-cancel{background:repeating-linear-gradient(-45deg,#1e293b 
 .sum-table.sum-fit{min-width:0}
 .split-table th{font-size:13px}
 
-  #uboltFrame.ubolt-fs { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; height: 100dvh !important; min-height: 0 !important; z-index: 9500; border: 0 !important; border-radius: 0 !important; }
 </style>
 </head>
 <body class="bg-slate-100 p-2 pt-4 pb-28 text-slate-800 min-h-screen">
@@ -393,10 +392,7 @@ html.dark .hist-plan-cancel{background:repeating-linear-gradient(-45deg,#1e293b 
 <!-- รายการตัด -->
 <div id="pageCut" class="page space-y-3">
   <div class="text-center py-0.5"><span class="inline-block border-2 border-sky-700 bg-white px-5 py-0.5 rounded-full font-bold text-base">รายการตัดเหล็ก</span></div>
-  <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl">
-    <button id="cutSubBtnList" type="button" onclick="cutSubTab('list')" class="py-2 rounded-lg font-bold text-xs bg-white text-sky-800 shadow-sm"><i class="fa-solid fa-scissors"></i> รายการตัด</button>
-    <button id="cutSubBtnUbolt" type="button" onclick="cutSubTab('ubolt')" class="py-2 rounded-lg font-bold text-xs text-slate-600"><i class="fa-solid fa-ruler-combined"></i> มาร์คเจาะ U-Bolt</button>
-  </div>
+  <button type="button" onclick="openUbolt()" class="w-full py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm rounded-xl"><i class="fa-solid fa-ruler-combined"></i> มาร์คเจาะ U-Bolt (เต็มจอ)</button>
   <div id="cutSubList" class="space-y-3">
   <div class="flex items-center justify-between gap-2">
     <span id="cutStatus" class="text-xs font-bold text-slate-500">-</span>
@@ -425,11 +421,17 @@ html.dark .hist-plan-cancel{background:repeating-linear-gradient(-45deg,#1e293b 
   <button type="button" onclick="cutSharePdf()" class="py-2.5 bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs rounded-xl"><i class="fa-solid fa-file-pdf"></i> แชร์เป็น PDF</button>
 </div>
   </div>
-  <div id="cutSubUbolt" class="hidden">
-    <iframe id="uboltFrame" title="คำนวณระยะมาร์คเจาะรู U-Bolt" data-src="ubolt.html" allow="clipboard-write" class="w-full rounded-xl border border-slate-300 bg-white" style="height:calc(100vh - 170px);min-height:560px"></iframe>
-  </div>
 </div>
 
+</div>
+
+<!-- มาร์คเจาะ U-Bolt: แสดงเต็มจอ -->
+<div id="uboltOverlay" style="position:fixed;inset:0;z-index:9500;background:#fff;display:none;flex-direction:column">
+  <div style="height:44px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#d97706;color:#fff">
+    <span style="font-weight:800;font-size:14px"><i class="fa-solid fa-ruler-combined"></i> มาร์คเจาะ U-Bolt</span>
+    <button type="button" onclick="closeUbolt()" style="padding:6px 12px;border-radius:8px;background:rgba(255,255,255,.22);color:#fff;font-weight:800;font-size:14px;border:0"><i class="fa-solid fa-xmark"></i> ปิด</button>
+  </div>
+  <iframe id="uboltFrame" title="คำนวณระยะมาร์คเจาะรู U-Bolt" data-src="ubolt.html" allow="clipboard-write" style="flex:1;width:100%;border:0;background:#fff"></iframe>
 </div>
 
 <nav class="fixed left-0 right-0 flex justify-center pointer-events-none" style="bottom:calc(14px + env(safe-area-inset-bottom));z-index:9000">
@@ -761,25 +763,15 @@ function openAdjustFromCalc() {
 }
 function closeBomSheet() { document.getElementById('pageBom').classList.add('hidden'); document.body.style.overflow = ''; }
 
-// เครื่องมือ U-Bolt ขอขยายเต็มจอ (แบบแปลนแนวนอน) -> ขยาย iframe ให้เต็มหน้าจอด้วย
-window.addEventListener('message', e => {
+// มาร์คเจาะ U-Bolt: เปิดเต็มจอ (โหลด iframe ตอนเปิดครั้งแรก แล้วคงค่าไว้เมื่อปิด)
+function openUbolt() {
+  const ov = document.getElementById('uboltOverlay');
   const f = document.getElementById('uboltFrame');
-  if (!f || e.source !== f.contentWindow || !e.data || e.data.ubolt !== 'fs') return;
-  f.classList.toggle('ubolt-fs', !!e.data.open);
-});
-
-// รายการตัด: สลับระหว่างรายการตัด กับเครื่องมือมาร์คเจาะ U-Bolt (โหลด iframe ตอนเปิดครั้งแรก)
-function cutSubTab(t) {
-  const isU = t === 'ubolt';
-  const f = document.getElementById('uboltFrame');
-  if (isU && f && !f.getAttribute('src')) f.src = f.dataset.src;
-  document.getElementById('cutSubList').classList.toggle('hidden', isU);
-  document.getElementById('cutSubUbolt').classList.toggle('hidden', !isU);
-  const on = 'py-2 rounded-lg font-bold text-xs bg-white text-sky-800 shadow-sm';
-  const off = 'py-2 rounded-lg font-bold text-xs text-slate-600';
-  document.getElementById('cutSubBtnList').className = isU ? off : on;
-  document.getElementById('cutSubBtnUbolt').className = isU ? on : off;
-  window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+  if (!f.getAttribute('src')) f.src = f.dataset.src;
+  ov.style.display = 'flex';
+}
+function closeUbolt() {
+  document.getElementById('uboltOverlay').style.display = 'none';
 }
 
 function switchTab(tab) {
