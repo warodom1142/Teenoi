@@ -864,7 +864,7 @@ function metalDoneIn(h, metals, name, qty) {
 }
 function mergeCandsFor(job, planRowId, planQty) {
   if (job.code === 'ADJUST') return [];
-  return historyJobs.filter(h => !h.cancelled && h.jobCode === job.code && h.pump === job.pump
+  return historyJobs.filter(h => !h.cancelled && histKey(h.jobCode) === histKey(job.code) && h.pump === job.pump
     && (h.planRowId || '') === (planRowId || '')
     && (!(Number(planQty) > 0) || Number(h.qty) === Number(planQty))
     && Object.keys(job.metals).some(m => !metalDoneIn(h, job.metals, m, Number(planQty) || Number(h.qty))));
@@ -1190,6 +1190,24 @@ function uiDialog(text, withCancel, node) {
   });
 }
 const uiAlert = t => uiDialog(t, false);
+// กล่องเลือกหลายทาง คืน index ของปุ่มที่กด (-1 = ยกเลิก)
+function uiChoose(text, labels) {
+  return new Promise(resolve => {
+    const ov = document.createElement('div');
+    ov.className = 'fixed inset-0 bg-black/50 flex items-center justify-center p-4';
+    ov.style.zIndex = '100000';
+    ov.innerHTML = '<div class="bg-white rounded-2xl p-4 w-full max-w-sm space-y-3 shadow-xl"><div class="msg text-sm font-bold text-slate-800" style="white-space:pre-line"></div><div class="space-y-2">' +
+      labels.map((l, i) => `<button data-c="${i}" class="w-full py-2.5 bg-blue-600 text-white rounded-lg font-bold text-sm">${esc(l)}</button>`).join('') +
+      '<button data-c="-1" class="w-full py-2 bg-slate-200 rounded-lg font-bold text-sm">ยกเลิก</button></div></div>';
+    ov.querySelector('.msg').textContent = text;
+    ov.addEventListener('click', e => {
+      const c = e.target.dataset && e.target.dataset.c;
+      if (c === undefined) return;
+      ov.remove(); resolve(Number(c));
+    });
+    document.body.appendChild(ov);
+  });
+}
 const uiConfirm = t => uiDialog(t, true);
 
 function makeNameInput() {
@@ -1803,6 +1821,10 @@ function cancelPlanEdit() { planEditing = false; planDraft = []; renderPlan(); }
 async function pickPlanCode() {
   const code = await pickBomCode();
   if (code !== CUSTOM_CODE) return code;
+  return askCustomBill();
+}
+// ถามรหัสตามบิลของงานลูกค้า (คืน CUSTOM:<บิล> หรือ null ถ้ายกเลิก)
+async function askCustomBill() {
   const inp = document.createElement('input');
   inp.type = 'text'; inp.placeholder = 'รหัสตามบิลลูกค้า เช่น 1307077-A';
   inp.className = 'w-full p-2 border-2 border-blue-300 rounded-lg font-bold text-sm focus:outline-none focus:ring-2 focus:ring-blue-500';
@@ -1843,7 +1865,18 @@ async function pickPumpFor(code, current, section) {
   return sel.value === 'ปั๊มทั่วไป / ไม่ระบุ' ? '' : sel.value;   // ปั๊มทั่วไปไม่ต้องเก็บไว้ในแผน
 }
 async function changePlanCode(i) {
-  const code = await pickPlanCode();
+  const row = planDraft[i];
+  if (!row) return;
+  let code;
+  if (isCustomCode(row.code)) {
+    // งานลูกค้า: เลือกโค้ดใหม่ทั้งแถว หรือเพิ่มเฉพาะรหัสตามบิล (แถวเดิม การตัดเดิมยังอยู่)
+    const pick = await uiChoose(`งานลูกค้า ${row.code}\nจะทำอะไร`, ['เลือกโค้ดใหม่', 'เพิ่มรหัสงาน']);
+    if (pick === 0) code = await pickPlanCode();
+    else if (pick === 1) code = await askCustomBill();
+    else return;
+  } else {
+    code = await pickPlanCode();
+  }
   if (!code || !planDraft[i]) return;
   let pump = '';
   if (!isCustomCode(code)) { pump = await pickPumpFor(code, '', section); if (pump === null) return; }
@@ -1914,7 +1947,7 @@ async function addPlanRow(section) {
   // ถ้าเคยลบแถวนี้ออกจากแผน แต่ประวัติยังมีงานรหัส/ปั๊ม/เดือนเดียวกัน ให้ผูกกลับกับแถวเดิม ความคืบหน้าจะกลับมาโชว์
   const usedIds = new Set(planDraft.map(r => String(r.id || '')));
   // งานเก่าในประวัติอาจยังไม่ได้ระบุปั๊ม จึงรองรับแถวที่ไม่มีปั๊มด้วย (หลังจากหาปั๊มที่ตรงก่อน)
-  const hist = historyJobs.filter(h => !h.cancelled && h.jobCode === code && monthKeyNum(h.month) === monthKeyNum(planMonth)
+  const hist = historyJobs.filter(h => !h.cancelled && histKey(h.jobCode) === histKey(code) && monthKeyNum(h.month) === monthKeyNum(planMonth)
     && h.planRowId && !usedIds.has(String(h.planRowId)));
   // ปั๊มเก่าในประวัติอาจเป็นชื่อที่ไม่อยู่ใน BOM (เช่น "ปั๊มทั่วไป / ไม่ระบุ") ให้ถือว่าไม่ได้ระบุปั๊ม
   const bomPumps = bomEntriesOf(code).map(e => e.pump);
