@@ -627,7 +627,7 @@
     <!-- Full-Screen Horizontal (Landscape) Blueprint Modal -->
     <div id="landscapeModal" class="landscape-overlay auto-rotate-portrait">
         <div id="landscapeBody" class="landscape-stage">
-            <svg id="fsBlueprintSvg" viewBox="0 0 1120 560" xmlns="http://www.w3.org/2000/svg"></svg>
+            <svg id="fsBlueprintSvg" viewBox="0 0 1120 660" xmlns="http://www.w3.org/2000/svg"></svg>
         </div>
         <div class="fs-controls no-print">
             <button onclick="fsZoomBy(-0.25)" class="fs-btn" aria-label="ซูมออก">−</button>
@@ -725,7 +725,7 @@
                         <input type="number" id="leftHookOffset" step="0.05" value="10.00" oninput="onFrameInput('hook')" class="input-big cyan">
                         <span style="font-weight: 800; color: #64748b; font-size: 0.8rem;">ซม.</span>
                     </div>
-                    <div class="input-hint">รวมเหล็ก (<span id="hintHookFormula">10.00 + 3.80</span>): <span id="hintStartInner" style="color: #38bdf8; font-weight: 800;">13.80</span> ซม. | ปลายเหล็กเกี่ยว: <span id="hintHookEnd" style="color: #38bdf8; font-weight: 800;">17.60</span> ซม.</div>
+                    <div class="input-hint">รวม: <span id="hintHookFormula" style="color: #38bdf8; font-weight: 800;">3.80 + 10.00 + 3.80</span> = <span id="hintHookEnd" style="color: #38bdf8; font-weight: 800;">17.60</span> ซม.</div>
                 </div>
 
                 <div class="input-box rose">
@@ -826,58 +826,6 @@
             </div>
         </section>
 
-        <!-- SECTION 4: ตารางระยะมาร์คเจาะรูจริง -->
-        <section class="grid-2">
-            <!-- Top Table -->
-            <div class="card">
-                <div class="card-header">
-                    <div>
-                        <h3 class="card-title text-cyan">ตารางมาร์คเจาะ: เหล็กฉากชิ้นบน (TOP)</h3>
-                        <div style="font-size: 0.72rem; color: #94a3b8;">แก้ตัวเลข รูซ้าย / รูขวา ในตารางได้โดยตรง</div>
-                    </div>
-                    <span id="topProgress" class="mono" style="font-size: 0.78rem; font-weight: 800; color: #38bdf8;">เจาะแล้ว 0/3</span>
-                </div>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>เส้น / โฟลว์</th>
-                                <th>รูซ้าย (จาก 0)</th>
-                                <th>Center</th>
-                                <th>รูขวา (จาก 0)</th>
-                                <th class="no-print">เช็ค</th>
-                            </tr>
-                        </thead>
-                        <tbody id="topTableBody"></tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- Bottom Table -->
-            <div class="card">
-                <div class="card-header">
-                    <div>
-                        <h3 class="card-title text-amber">ตารางมาร์คเจาะ: เหล็กฉากชิ้นล่าง (BOTTOM)</h3>
-                        <div style="font-size: 0.72rem; color: #94a3b8;">แก้ตัวเลข รูซ้าย / รูขวา ในตารางได้โดยตรง</div>
-                    </div>
-                    <span id="bottomProgress" class="mono" style="font-size: 0.78rem; font-weight: 800; color: #fbbf24;">เจาะแล้ว 0/3</span>
-                </div>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>เส้น / โฟลว์</th>
-                                <th>รูซ้าย (จาก 0)</th>
-                                <th>Center</th>
-                                <th>รูขวา (จาก 0)</th>
-                                <th class="no-print">เช็ค</th>
-                            </tr>
-                        </thead>
-                        <tbody id="bottomTableBody"></tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
     </main>
 
     <!-- Toast -->
@@ -1132,9 +1080,8 @@
             const geo = getGeometryData();
 
             document.getElementById('hintLeftEnd').textContent = geo.leftSteel.toFixed(2);
-            document.getElementById('hintHookFormula').textContent = `${geo.hook.toFixed(2)} + ${geo.leftSteel.toFixed(2)}`;
-            document.getElementById('hintStartInner').textContent = geo.startInner.toFixed(2);
-            document.getElementById('hintHookEnd').textContent = (geo.startInner + geo.leftSteel).toFixed(2);
+            document.getElementById('hintHookFormula').textContent = `${geo.leftSteel.toFixed(2)} + ${geo.hook.toFixed(2)} + ${geo.leftSteel.toFixed(2)}`;
+            document.getElementById('hintHookEnd').textContent = geo.hookEnd.toFixed(2);
             document.getElementById('hintEndInner').textContent = geo.endInner.toFixed(2);
             document.getElementById('hintTotalEnd').textContent = geo.total.toFixed(2);
             document.getElementById('hintTotalEnd2').textContent = geo.total.toFixed(2);
@@ -1153,7 +1100,6 @@
             document.getElementById('statC3Cum').textContent = `${geo.centers[2].cumFromZero.toFixed(2)} ซม.`;
             document.getElementById('statC3Formula').textContent = `${geo.endInner.toFixed(2)} - ${geo.cl3FromRightSteel.toFixed(2)}`;
 
-            renderTables(geo);
             buildBlueprintSVG('blueprintSvg', geo, false, 'main');
             if (landscapeState.open) {
                 renderLandscapeModalContent();
@@ -1377,25 +1323,31 @@
             if (!svg) return;
 
             const W = 1120;
-            const H = 560;
-            const DY = 30; // เลื่อนรูปหลักลง เพื่อเว้นที่ให้สเกลด้านบน
-            const padL = 70;
-            const padR = 70;
+            const H = 660;
+            const padL = 70, padR = 70;
             const drawW = W - padL - padR;
-            const maxSpan = Math.max(geo.total, 1);
-            const scale = drawW / maxSpan;
-            const toX = (cm) => padL + (cm * scale);
+            const scale = drawW / Math.max(geo.total, 1);
+            const toX = (cm) => padL + cm * scale;
+            const fmt = (v) => Number(Number(v).toFixed(2)).toString();   // ค่าเหล็ก เช่น 3.8, 10
+            const f2 = (v) => Number(v).toFixed(2);                         // ค่าสเกล เช่น 18.60
 
-            const x0 = toX(0);
-            const xLeftSteelEnd = toX(geo.leftSteel);
-            const xHook = toX(geo.startInner);
-            const xRightSteelStart = toX(geo.endInner);
-            const xEnd = toX(geo.total);
+            const L = geo.leftSteel, G = geo.hook, R = geo.rightSteel;
+            const hookEnd = geo.hookEnd;   // L + G + L (เช่น 3.8 + 10 + 3.8 = 17.6)
+            const inner = geo.endInner;    // ต้นเหล็กขวา
+            const total = geo.total;
+            const c1 = geo.centers[0], c2 = geo.centers[1], c3 = geo.centers[2];
+
+            const x0 = toX(0), xEnd = toX(total);
+            const xL = toX(L);             // ขอบขวาเหล็กซ้าย
+            const xG1 = toX(L + G);        // ต้นเหล็กเกี่ยว
+            const xHookEnd = toX(hookEnd); // ปลายเหล็กเกี่ยว
+            const xInner = toX(inner);     // ต้นเหล็กขวา
 
             const bg = lightMode ? '#ffffff' : '#020617';
             const gridStroke = lightMode ? '#f1f5f9' : '#0f172a';
             const steelFill = lightMode ? '#e2e8f0' : '#475569';
             const steelStroke = lightMode ? '#334155' : '#e2e8f0';
+            const txtMain = lightMode ? '#0f172a' : '#f8fafc';
             const barTopFill = lightMode ? '#eff6ff' : '#0c4a6e';
             const barTopStroke = lightMode ? '#0284c7' : '#38bdf8';
             const barBotFill = lightMode ? '#fffbeb' : '#451a03';
@@ -1409,9 +1361,14 @@
             const topHoleColor = lightMode ? '#0369a1' : '#38bdf8';
             const botHoleColor = lightMode ? '#b45309' : '#fbbf24';
 
-            const topBarY = 205;
-            const botBarY = 335;
-            const barH = 26;
+            // ตำแหน่งแนวตั้ง (พิกัดจริงของ SVG)
+            const TOP_Y = 300, BAR_H = 22, TOP_HY = TOP_Y + BAR_H / 2;   // เหล็กฉากบน (อยู่บนสุด)
+            const POST_Y = 326;                                         // เสากลาง เริ่มใต้เหล็กฉากบน
+            const BEAM_Y = 470, BEAM_H = 24;                            // เหล็กกล่อง 3.8 ใต้เหล็กชิ้นที่ 2
+            const BOT_Y = BEAM_Y + BEAM_H, BOT_HY = BOT_Y + BAR_H / 2;  // เหล็กฉากล่าง ติดใต้เหล็กกล่อง
+
+            const chip = (cx, y, text, color, w) => `<rect x="${cx - w / 2}" y="${y}" width="${w}" height="16" rx="4" fill="${bg}" stroke="${color}" stroke-width="1" /><text x="${cx}" y="${y + 12}" fill="${color}" font-size="11" font-weight="800" text-anchor="middle">${text}</text>`;
+            const steelLabelV = (xMid, text) => `<g transform="translate(${xMid},398) rotate(-90)"><rect x="-64" y="-10" width="128" height="20" rx="5" fill="${bg}" stroke="${steelStroke}" stroke-width="1" /><text x="0" y="4" fill="${txtMain}" font-size="11" font-weight="800" text-anchor="middle">${text}</text></g>`;
 
             let out = [];
             out.push(`<defs>
@@ -1426,155 +1383,154 @@
             out.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="${bg}" />`);
             out.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="url(#grid_${prefix})" />`);
 
-            // เหล็กกล่อง (ซ้าย/ขวา) วาดลายเฉียงให้เห็นเป็นรูปเหล็ก พร้อมป้ายขนาด
-            const steelLabel = (xMid, text) => `<g transform="translate(${xMid},280) rotate(-90)"><rect x="-76" y="-10" width="152" height="20" rx="5" fill="${bg}" stroke="${steelStroke}" stroke-width="1" /><text x="0" y="4" fill="${lightMode ? '#0f172a' : '#f8fafc'}" font-size="11" font-weight="800" text-anchor="middle">${text}</text></g>`;
-            const fmt = (v) => Number(Number(v).toFixed(2)).toString();
-            out.push(`<g transform="translate(0,${DY})">`);
-            if (xLeftSteelEnd > x0) {
-                out.push(`<rect x="${x0}" y="156" width="${xLeftSteelEnd - x0}" height="248" fill="url(#hatch_${prefix})" stroke="${steelStroke}" stroke-width="2.4" />`);
-                out.push(steelLabel((x0 + xLeftSteelEnd) / 2, `เหล็กกล่อง ${fmt(geo.leftSteel)}`));
-            }
-            // เหล็กเกี่ยว (ท่อนที่สอง) อยู่ตำแหน่ง จุดเกี่ยว -> จุดเกี่ยว + ความหนาเหล็ก
-            const xHookEnd = toX(geo.startInner + geo.leftSteel);
-            if (xHookEnd > xHook) {
-                out.push(`<rect x="${xHook}" y="156" width="${xHookEnd - xHook}" height="248" fill="url(#hatch_${prefix})" stroke="${steelStroke}" stroke-width="2.4" />`);
-            }
-            if (xEnd > xRightSteelStart) {
-                out.push(`<rect x="${xRightSteelStart}" y="156" width="${xEnd - xRightSteelStart}" height="248" fill="url(#hatch_${prefix})" stroke="${steelStroke}" stroke-width="2.4" />`);
-                out.push(steelLabel((xRightSteelStart + xEnd) / 2, `เหล็กกล่อง ${fmt(geo.rightSteel)}`));
-            }
-
-            // Hook offset zone (leftSteel to startInner)
-            if (xHook > xLeftSteelEnd) {
-                out.push(`<rect x="${xLeftSteelEnd}" y="164" width="${xHook - xLeftSteelEnd}" height="232" fill="${hookColor}" fill-opacity="0.10" />`);
-                out.push(`<line x1="${xHook}" y1="156" x2="${xHook}" y2="404" stroke="${hookColor}" stroke-width="2" stroke-dasharray="5,4" />`);
-            }
-
-            // Top & Bottom angle bars
-            const barLeftX = xLeftSteelEnd;
-            const barWidth = Math.max(10, xRightSteelStart - xLeftSteelEnd);
-            out.push(`<rect x="${barLeftX}" y="${topBarY}" width="${barWidth}" height="${barH}" rx="4" fill="${barTopFill}" stroke="${barTopStroke}" stroke-width="2" />`);
-            out.push(`<text x="${barLeftX + 10}" y="${topBarY + 17}" fill="${topHoleColor}" font-size="12" font-weight="800">ชิ้นบน (TOP)</text>`);
-
-            out.push(`<rect x="${barLeftX}" y="${botBarY}" width="${barWidth}" height="${barH}" rx="4" fill="${barBotFill}" stroke="${barBotStroke}" stroke-width="2" />`);
-            out.push(`<text x="${barLeftX + 10}" y="${botBarY + 17}" fill="${botHoleColor}" font-size="12" font-weight="800">ชิ้นล่าง (BOTTOM)</text>`);
-
-            // 3 Centerlines
-            geo.centers.forEach((c) => {
-                const cx = toX(c.cumFromZero);
-                out.push(`<line x1="${cx}" y1="146" x2="${cx}" y2="416" stroke="#f43f5e" stroke-width="2" stroke-dasharray="6,4" />`);
-                out.push(`<rect x="${cx - 48}" y="259" width="96" height="44" rx="8" fill="${clBoxBg}" stroke="${clBoxStroke}" stroke-width="1.6" />`);
-                out.push(`<text x="${cx}" y="276" fill="${clText}" font-size="11.5" font-weight="800" text-anchor="middle">${c.shortLabel}</text>`);
-                out.push(`<text x="${cx}" y="293" fill="${lightMode ? '#0f172a' : '#ffffff'}" font-size="13" font-weight="900" text-anchor="middle" font-family="monospace">${c.cumFromZero.toFixed(2)}</text>`);
-            });
-
-            // Top Holes
-            geo.topHoles.forEach((h) => {
-                const lx = toX(h.leftCum);
-                const rx = toX(h.rightCum);
-                const cx = toX(h.cumFromZero);
-                const hy = topBarY + barH / 2;
-
-                const topTag = `${h.shortLabel} : บน ${escapeXml(h.pipeInch)} (${h.spacingCm.toFixed(2)} ซม.)`;
-                const topW = Math.max(116, topTag.length * 6.6 + 16);
-                out.push(`<rect x="${cx - topW / 2}" y="98" width="${topW}" height="21" rx="6" fill="${lightMode ? '#e0f2fe' : '#082f49'}" stroke="${topHoleColor}" stroke-width="1.2" />`);
-                out.push(`<text x="${cx}" y="113" fill="${topHoleColor}" font-size="11" font-weight="800" text-anchor="middle">${topTag}</text>`);
-
-                out.push(`<line x1="${lx}" y1="${hy}" x2="${lx - 10}" y2="140" stroke="${topHoleColor}" stroke-width="1.5" />`);
-                out.push(`<line x1="${rx}" y1="${hy}" x2="${rx + 10}" y2="140" stroke="${topHoleColor}" stroke-width="1.5" />`);
-                out.push(`<circle cx="${lx}" cy="${hy}" r="6.5" fill="${h.punched ? '#10b981' : bg}" stroke="${topHoleColor}" stroke-width="2.6" />`);
-                out.push(`<circle cx="${rx}" cy="${hy}" r="6.5" fill="${h.punched ? '#10b981' : bg}" stroke="${topHoleColor}" stroke-width="2.6" />`);
-
-                out.push(`<rect x="${lx - 42}" y="126" width="54" height="19" rx="5" fill="${bg}" stroke="${topHoleColor}" stroke-width="1.4" />`);
-                out.push(`<text x="${lx - 15}" y="139" fill="${topHoleColor}" font-size="11.5" font-weight="900" text-anchor="middle" font-family="monospace">${h.leftCum.toFixed(2)}</text>`);
-
-                out.push(`<rect x="${rx - 12}" y="126" width="54" height="19" rx="5" fill="${bg}" stroke="${topHoleColor}" stroke-width="1.4" />`);
-                out.push(`<text x="${rx + 15}" y="139" fill="${topHoleColor}" font-size="11.5" font-weight="900" text-anchor="middle" font-family="monospace">${h.rightCum.toFixed(2)}</text>`);
-            });
-
-            // Bottom Holes
-            geo.bottomHoles.forEach((h) => {
-                const lx = toX(h.leftCum);
-                const rx = toX(h.rightCum);
-                const cx = toX(h.cumFromZero);
-                const hy = botBarY + barH / 2;
-
-                out.push(`<line x1="${lx}" y1="${hy}" x2="${lx - 10}" y2="422" stroke="${botHoleColor}" stroke-width="1.5" />`);
-                out.push(`<line x1="${rx}" y1="${hy}" x2="${rx + 10}" y2="422" stroke="${botHoleColor}" stroke-width="1.5" />`);
-                out.push(`<circle cx="${lx}" cy="${hy}" r="6.5" fill="${h.punched ? '#10b981' : bg}" stroke="${botHoleColor}" stroke-width="2.6" />`);
-                out.push(`<circle cx="${rx}" cy="${hy}" r="6.5" fill="${h.punched ? '#10b981' : bg}" stroke="${botHoleColor}" stroke-width="2.6" />`);
-
-                out.push(`<rect x="${lx - 42}" y="418" width="54" height="19" rx="5" fill="${bg}" stroke="${botHoleColor}" stroke-width="1.4" />`);
-                out.push(`<text x="${lx - 15}" y="431" fill="${botHoleColor}" font-size="11.5" font-weight="900" text-anchor="middle" font-family="monospace">${h.leftCum.toFixed(2)}</text>`);
-
-                out.push(`<rect x="${rx - 12}" y="418" width="54" height="19" rx="5" fill="${bg}" stroke="${botHoleColor}" stroke-width="1.4" />`);
-                out.push(`<text x="${rx + 15}" y="431" fill="${botHoleColor}" font-size="11.5" font-weight="900" text-anchor="middle" font-family="monospace">${h.rightCum.toFixed(2)}</text>`);
-
-                const botTag = `${h.shortLabel} : ล่าง ${escapeXml(h.pipeInch)} (${h.spacingCm.toFixed(2)} ซม.)`;
-                const botW = Math.max(116, botTag.length * 6.6 + 16);
-                out.push(`<rect x="${cx - botW / 2}" y="443" width="${botW}" height="21" rx="6" fill="${lightMode ? '#fef3c7' : '#451a03'}" stroke="${botHoleColor}" stroke-width="1.2" />`);
-                out.push(`<text x="${cx}" y="458" fill="${botHoleColor}" font-size="11" font-weight="800" text-anchor="middle">${botTag}</text>`);
-            });
-
-            out.push(`</g>`);
-
-            // ---- สเกลด้านบน (อยู่นอกกลุ่มที่เลื่อน ใช้พิกัดจริง) ----
-            // 1) ความยาวรวม 0.00 -> total
+            // ---- 1) สเกลด้านบน ----
+            // ความยาวรวม 0.00 -> total
             out.push(`<line x1="${x0}" y1="22" x2="${xEnd}" y2="22" stroke="${dimColor}" stroke-width="1.6" />`);
             out.push(`<line x1="${x0}" y1="14" x2="${x0}" y2="30" stroke="${dimColor}" stroke-width="1.6" />`);
             out.push(`<line x1="${xEnd}" y1="14" x2="${xEnd}" y2="30" stroke="${dimColor}" stroke-width="1.6" />`);
             out.push(`<rect x="${(x0 + xEnd) / 2 - 130}" y="10" width="260" height="22" rx="6" fill="${bg}" />`);
-            out.push(`<text x="${(x0 + xEnd) / 2}" y="26" fill="${lightMode ? '#0f172a' : '#f8fafc'}" font-size="13" font-weight="900" text-anchor="middle">ความยาวรวมทั้งหมด: ${geo.total.toFixed(2)} ซม.</text>`);
+            out.push(`<text x="${(x0 + xEnd) / 2}" y="26" fill="${txtMain}" font-size="13" font-weight="900" text-anchor="middle">ความยาวรวมทั้งหมด: ${f2(total)} ซม.</text>`);
 
-            // 2) เกี่ยว: วัดจาก 0.00 ถึงจุดเกี่ยว = เหล็ก + ระยะเกี่ยว (ไม่มีสเกลเหล็กซ้ายแยก)
-            const yDim = 58;
-            const chip = (cx, y, text, color, w) => `<rect x="${cx - w / 2}" y="${y}" width="${w}" height="16" rx="4" fill="${bg}" stroke="${color}" stroke-width="1" /><text x="${cx}" y="${y + 12}" fill="${color}" font-size="11" font-weight="800" text-anchor="middle">${text}</text>`;
+            // เกี่ยว 0 -> 17.6 แบ่ง 3 ระยะ: เหล็ก | เว้น | เหล็ก
+            const yHook = 58;
             const hookMid = (x0 + xHookEnd) / 2;
-            const hookTxt = `เกี่ยวเหล็ก ${fmt(geo.leftSteel)} + ${fmt(geo.hook)} + ${fmt(geo.leftSteel)} = ${fmt(geo.startInner + geo.leftSteel)}`;
-            out.push(`<line x1="${x0}" y1="${yDim}" x2="${xHookEnd}" y2="${yDim}" stroke="${hookColor}" stroke-width="2" />`);
-            out.push(`<line x1="${x0}" y1="${yDim - 6}" x2="${x0}" y2="${yDim + 6}" stroke="${hookColor}" stroke-width="1.8" />`);
-            out.push(`<line x1="${xHookEnd}" y1="${yDim - 6}" x2="${xHookEnd}" y2="${yDim + 6}" stroke="${hookColor}" stroke-width="1.8" />`);
+            const hookTxt = `เกี่ยว ${fmt(L)} + ${fmt(G)} + ${fmt(L)} = ${fmt(hookEnd)}`;
+            out.push(`<line x1="${x0}" y1="${yHook}" x2="${xHookEnd}" y2="${yHook}" stroke="${hookColor}" stroke-width="2" />`);
+            [x0, xL, xG1, xHookEnd].forEach(tx => {
+                out.push(`<line x1="${tx}" y1="${yHook - 6}" x2="${tx}" y2="${yHook + 6}" stroke="${hookColor}" stroke-width="1.8" />`);
+            });
             out.push(chip(hookMid, 36, hookTxt, hookColor, hookTxt.length * 6.6 + 16));
-
-            // 3) เหล็กขวา: จากจุดเริ่มเหล็กขวา ถึงขอบขวาสุด
-            const rMid = (xRightSteelStart + xEnd) / 2;
-            const rTxt = `เหล็กขวา ${fmt(geo.rightSteel)}`;
-            out.push(`<line x1="${xRightSteelStart}" y1="${yDim}" x2="${xEnd}" y2="${yDim}" stroke="${rightSteelColor}" stroke-width="2" />`);
-            out.push(`<line x1="${xRightSteelStart}" y1="${yDim - 6}" x2="${xRightSteelStart}" y2="${yDim + 6}" stroke="${rightSteelColor}" stroke-width="1.8" />`);
-            out.push(`<line x1="${xEnd}" y1="${yDim - 6}" x2="${xEnd}" y2="${yDim + 6}" stroke="${rightSteelColor}" stroke-width="1.8" />`);
-            out.push(chip(rMid, 36, rTxt, rightSteelColor, rTxt.length * 6.6 + 16));
-
-            // 4) เส้นคั่น CL1/CL2/CL3 แต่ละเส้นวัดจากจุดอ้างอิงตามที่กรอกจริง (แยกเป็นแถว ไม่ซ้อนกัน)
-            const c1 = geo.centers[0], c2 = geo.centers[1], c3 = geo.centers[2];
-            const lanesDef = [
-                { x1: toX(geo.hookEnd), x2: toX(c1.cumFromZero), y: 86, color: '#f59e0b',
-                  txt: `CL1 · จากปลายเหล็กเกี่ยว +${c1.fromHookEnd.toFixed(2)} = ${c1.cumFromZero.toFixed(2)}` },
-                { x1: toX(geo.hookEnd), x2: toX(c2.cumFromZero), y: 103, color: '#06b6d4',
-                  txt: `CL2 · จากปลายเหล็กเกี่ยว +${c2.fromHookEnd.toFixed(2)} = ${c2.cumFromZero.toFixed(2)}` },
-                { x1: toX(c3.cumFromZero), x2: xRightSteelStart, y: 120, color: rightSteelColor,
-                  txt: `CL3 · ห่างเหล็กขวา ${geo.cl3FromRightSteel.toFixed(2)} = ${c3.cumFromZero.toFixed(2)}` }
-            ];
-            lanesDef.forEach(l => {
-                const a = Math.min(l.x1, l.x2), b = Math.max(l.x1, l.x2);
-                const mid = (a + b) / 2;
-                out.push(`<line x1="${a}" y1="${l.y}" x2="${b}" y2="${l.y}" stroke="${l.color}" stroke-width="1.5" stroke-dasharray="3,2" />`);
-                out.push(`<line x1="${a}" y1="${l.y - 4}" x2="${a}" y2="${l.y + 4}" stroke="${l.color}" stroke-width="1.5" />`);
-                out.push(`<line x1="${b}" y1="${l.y - 4}" x2="${b}" y2="${l.y + 4}" stroke="${l.color}" stroke-width="1.5" />`);
-                out.push(chip(mid, l.y - 16, l.txt, l.color, l.txt.length * 6.4 + 16));
+            [[x0, xL, fmt(L)], [xL, xG1, fmt(G)], [xG1, xHookEnd, fmt(L)]].forEach(([a, b, t]) => {
+                out.push(`<text x="${(a + b) / 2}" y="74" fill="${hookColor}" font-size="11" font-weight="800" text-anchor="middle">${t}</text>`);
             });
 
-            // 5) แถบสเกลอ้างอิงด้านล่าง (0.00 และจุดสำคัญ) จัดแถวไม่ทับกัน
-            const rulerY = 516;
+            // เหล็กขวา: ต้นเหล็กขวา -> ขอบขวาสุด
+            const rMid = (xInner + xEnd) / 2;
+            const rTxt = `เหล็กขวา ${fmt(R)}`;
+            out.push(`<line x1="${xInner}" y1="${yHook}" x2="${xEnd}" y2="${yHook}" stroke="${rightSteelColor}" stroke-width="2" />`);
+            out.push(`<line x1="${xInner}" y1="${yHook - 6}" x2="${xInner}" y2="${yHook + 6}" stroke="${rightSteelColor}" stroke-width="1.8" />`);
+            out.push(`<line x1="${xEnd}" y1="${yHook - 6}" x2="${xEnd}" y2="${yHook + 6}" stroke="${rightSteelColor}" stroke-width="1.8" />`);
+            out.push(chip(rMid, 36, rTxt, rightSteelColor, rTxt.length * 6.6 + 16));
+
+            // ระยะโฟลว์ (17.6 -> ต้นเหล็กขวา) ไม่รวมเหล็กซ้ายและขวา
+            const yFlow = 104;
+            const flowMid = (xHookEnd + xInner) / 2;
+            const flowTxt = `ระยะโฟลว์ ${f2(hookEnd)} → ${f2(inner)} = ${f2(inner - hookEnd)}`;
+            out.push(`<line x1="${xHookEnd}" y1="${yFlow}" x2="${xInner}" y2="${yFlow}" stroke="${dimColor}" stroke-width="2" />`);
+            out.push(`<line x1="${xHookEnd}" y1="${yFlow - 6}" x2="${xHookEnd}" y2="${yFlow + 6}" stroke="${dimColor}" stroke-width="1.8" />`);
+            out.push(`<line x1="${xInner}" y1="${yFlow - 6}" x2="${xInner}" y2="${yFlow + 6}" stroke="${dimColor}" stroke-width="1.8" />`);
+            out.push(chip(flowMid, 80, flowTxt, dimColor, flowTxt.length * 6.6 + 16));
+
+            // ระยะจากเกี่ยว/จากเหล็กขวาไปยังแต่ละเส้นคั่น (เส้นสเกล มีเลขกำกับอย่างเดียว ไม่มีกรอบ)
+            const lane = (xa, xb, y, color, label) => {
+                const a = Math.min(xa, xb), b = Math.max(xa, xb);
+                out.push(`<line x1="${a}" y1="${y}" x2="${b}" y2="${y}" stroke="${color}" stroke-width="1.6" />`);
+                out.push(`<line x1="${a}" y1="${y - 5}" x2="${a}" y2="${y + 5}" stroke="${color}" stroke-width="1.6" />`);
+                out.push(`<line x1="${b}" y1="${y - 5}" x2="${b}" y2="${y + 5}" stroke="${color}" stroke-width="1.6" />`);
+                out.push(`<text x="${(a + b) / 2}" y="${y + 15}" fill="${color}" font-size="11" font-weight="800" text-anchor="middle" font-family="monospace">${label}</text>`);
+            };
+            const c1x = toX(c1.cumFromZero), c2x = toX(c2.cumFromZero), c3x = toX(c3.cumFromZero);
+            lane(xHookEnd, c1x, 122, '#f59e0b', `+${f2(c1.cumFromZero - hookEnd)}`);
+            lane(xHookEnd, c2x, 144, '#06b6d4', `+${f2(c2.cumFromZero - hookEnd)}`);
+            lane(c3x, xInner, 166, rightSteelColor, `−${f2(inner - c3.cumFromZero)}`);
+
+            // ระยะห่างระหว่างเส้นคั่น CL1-CL2-CL3
+            lane(c1x, c2x, 200, '#94a3b8', f2(c2.cumFromZero - c1.cumFromZero));
+            lane(c2x, c3x, 200, '#94a3b8', f2(c3.cumFromZero - c2.cumFromZero));
+
+            // ---- 2) ส่วนรูป ----
+            // เส้นเกี่ยว (จุดเกี่ยวไปปลายเกี่ยว) และเส้นคั่น
+            out.push(`<rect x="${xL}" y="${POST_Y}" width="${xG1 - xL}" height="${BEAM_Y - POST_Y}" fill="${hookColor}" fill-opacity="0.08" />`);
+            geo.centers.forEach((c) => {
+                const cx = toX(c.cumFromZero);
+                out.push(`<line x1="${cx}" y1="196" x2="${cx}" y2="${BOT_Y + BAR_H}" stroke="#f43f5e" stroke-width="2" stroke-dasharray="6,4" />`);
+            });
+
+            // เสากลาง: เหล็กซ้าย | เหล็กชิ้นที่ 2 (เกี่ยว) | เหล็กขวา
+            const post = (a, b) => `<rect x="${a}" y="${POST_Y}" width="${b - a}" height="${BEAM_Y - POST_Y}" fill="url(#hatch_${prefix})" stroke="${steelStroke}" stroke-width="2.4" />`;
+            out.push(post(x0, xL));
+            out.push(post(xG1, xHookEnd));
+            out.push(post(xInner, xEnd));
+            out.push(steelLabelV((x0 + xL) / 2, `เหล็กกล่อง ${fmt(L)}`));
+            out.push(steelLabelV((xInner + xEnd) / 2, `เหล็กกล่อง ${fmt(R)}`));
+
+            // เหล็กกล่อง 3.8 ยาวจาก 3.8 ถึง ต้นเหล็กขวา (ใต้เหล็กชิ้นที่ 2)
+            out.push(`<rect x="${xL}" y="${BEAM_Y}" width="${xInner - xL}" height="${BEAM_H}" fill="url(#hatch_${prefix})" stroke="${steelStroke}" stroke-width="2.4" />`);
+            const beamTxt = `เหล็กกล่อง ${fmt(L)}`;
+            out.push(chip((xL + xInner) / 2, BEAM_Y + 4, beamTxt, steelStroke, beamTxt.length * 6.6 + 16));
+
+            // เหล็กฉากบน (TOP): ยาว 17.6 -> 74.7 เท่านั้น
+            out.push(`<rect x="${xHookEnd}" y="${TOP_Y}" width="${xInner - xHookEnd}" height="${BAR_H}" rx="4" fill="${barTopFill}" stroke="${barTopStroke}" stroke-width="2" />`);
+            // เหล็กฉากล่าง (BOTTOM): ยาว 3.8 -> 74.7 ติดใต้เหล็กกล่อง
+            out.push(`<rect x="${xL}" y="${BOT_Y}" width="${xInner - xL}" height="${BAR_H}" rx="4" fill="${barBotFill}" stroke="${barBotStroke}" stroke-width="2" />`);
+
+            // ชื่อเหล็กฉาก วางในช่องว่างระหว่างรู
+            const topGapX = (toX(geo.topHoles[0].rightCum) + toX(geo.topHoles[1].leftCum)) / 2;
+            out.push(`<text x="${topGapX}" y="${TOP_Y + 15}" fill="${topHoleColor}" font-size="12" font-weight="800" text-anchor="middle">ชิ้นบน (TOP)</text>`);
+            const botGapX = (toX(geo.bottomHoles[0].rightCum) + toX(geo.bottomHoles[1].leftCum)) / 2;
+            out.push(`<text x="${botGapX}" y="${BOT_Y + 15}" fill="${botHoleColor}" font-size="12" font-weight="800" text-anchor="middle">ชิ้นล่าง (BOTTOM)</text>`);
+
+            // เส้นคั่น: กล่องค่า CL ตรงกลาง
+            geo.centers.forEach((c) => {
+                const cx = toX(c.cumFromZero);
+                out.push(`<rect x="${cx - 48}" y="388" width="96" height="44" rx="8" fill="${clBoxBg}" stroke="${clBoxStroke}" stroke-width="1.6" />`);
+                out.push(`<text x="${cx}" y="405" fill="${clText}" font-size="11.5" font-weight="800" text-anchor="middle">${c.shortLabel}</text>`);
+                out.push(`<text x="${cx}" y="423" fill="${txtMain}" font-size="13" font-weight="900" text-anchor="middle" font-family="monospace">${c.cumFromZero.toFixed(2)}</text>`);
+            });
+
+            // ---- 3) รูเจาะบนเหล็กฉากบน: กล่องขนาดท่อ อยู่กลางระหว่างรู + เส้นสเกลระยะรู ----
+            geo.topHoles.forEach((h) => {
+                const lx = toX(h.leftCum), rx = toX(h.rightCum), cx = toX(h.cumFromZero);
+                const tag = `บน ${escapeXml(h.pipeInch)} (${h.spacingCm.toFixed(2)} ซม.)`;
+                const tw = Math.max(116, tag.length * 6.6 + 16);
+                out.push(`<rect x="${cx - tw / 2}" y="226" width="${tw}" height="20" rx="6" fill="${lightMode ? '#e0f2fe' : '#082f49'}" stroke="${topHoleColor}" stroke-width="1.2" />`);
+                out.push(`<text x="${cx}" y="240" fill="${topHoleColor}" font-size="11" font-weight="800" text-anchor="middle">${tag}</text>`);
+                out.push(`<text x="${cx}" y="262" fill="${topHoleColor}" font-size="11" font-weight="900" text-anchor="middle" font-family="monospace">${f2(h.leftCum)}-${f2(h.rightCum)}</text>`);
+                out.push(`<line x1="${lx}" y1="270" x2="${rx}" y2="270" stroke="${topHoleColor}" stroke-width="1.6" />`);
+                out.push(`<line x1="${lx}" y1="264" x2="${lx}" y2="276" stroke="${topHoleColor}" stroke-width="1.6" />`);
+                out.push(`<line x1="${rx}" y1="264" x2="${rx}" y2="276" stroke="${topHoleColor}" stroke-width="1.6" />`);
+                out.push(`<line x1="${lx}" y1="276" x2="${lx}" y2="${TOP_HY - 7}" stroke="${topHoleColor}" stroke-width="1" stroke-dasharray="2,2" />`);
+                out.push(`<line x1="${rx}" y1="276" x2="${rx}" y2="${TOP_HY - 7}" stroke="${topHoleColor}" stroke-width="1" stroke-dasharray="2,2" />`);
+                out.push(`<circle cx="${lx}" cy="${TOP_HY}" r="6.5" fill="${h.punched ? '#10b981' : bg}" stroke="${topHoleColor}" stroke-width="2.6" />`);
+                out.push(`<circle cx="${rx}" cy="${TOP_HY}" r="6.5" fill="${h.punched ? '#10b981' : bg}" stroke="${topHoleColor}" stroke-width="2.6" />`);
+            });
+
+            // ---- 4) รูเจาะบนเหล็กฉากล่าง: เส้นสเกลอยู่ใต้ ----
+            geo.bottomHoles.forEach((h) => {
+                const lx = toX(h.leftCum), rx = toX(h.rightCum), cx = toX(h.cumFromZero);
+                const yLine = 530;
+                const tag = `ล่าง ${escapeXml(h.pipeInch)} (${h.spacingCm.toFixed(2)} ซม.)`;
+                const tw = Math.max(116, tag.length * 6.6 + 16);
+                out.push(`<line x1="${lx}" y1="${BOT_Y + BAR_H}" x2="${lx}" y2="${yLine - 6}" stroke="${botHoleColor}" stroke-width="1" stroke-dasharray="2,2" />`);
+                out.push(`<line x1="${rx}" y1="${BOT_Y + BAR_H}" x2="${rx}" y2="${yLine - 6}" stroke="${botHoleColor}" stroke-width="1" stroke-dasharray="2,2" />`);
+                out.push(`<line x1="${lx}" y1="${yLine}" x2="${rx}" y2="${yLine}" stroke="${botHoleColor}" stroke-width="1.6" />`);
+                out.push(`<line x1="${lx}" y1="${yLine - 6}" x2="${lx}" y2="${yLine + 6}" stroke="${botHoleColor}" stroke-width="1.6" />`);
+                out.push(`<line x1="${rx}" y1="${yLine - 6}" x2="${rx}" y2="${yLine + 6}" stroke="${botHoleColor}" stroke-width="1.6" />`);
+                out.push(`<text x="${cx}" y="${yLine + 18}" fill="${botHoleColor}" font-size="11" font-weight="900" text-anchor="middle" font-family="monospace">${f2(h.leftCum)}-${f2(h.rightCum)}</text>`);
+                out.push(`<rect x="${cx - tw / 2}" y="${yLine + 24}" width="${tw}" height="20" rx="6" fill="${lightMode ? '#fef3c7' : '#451a03'}" stroke="${botHoleColor}" stroke-width="1.2" />`);
+                out.push(`<text x="${cx}" y="${yLine + 38}" fill="${botHoleColor}" font-size="11" font-weight="800" text-anchor="middle">${tag}</text>`);
+            });
+
+            // รูปบนและล่าง วงกลมรู (ของเหล็กฉากล่างวาดหลังสุดเพื่อให้เห็นชัด)
+            geo.bottomHoles.forEach((h) => {
+                const lx = toX(h.leftCum), rx = toX(h.rightCum);
+                out.push(`<circle cx="${lx}" cy="${BOT_HY}" r="6.5" fill="${h.punched ? '#10b981' : bg}" stroke="${botHoleColor}" stroke-width="2.6" />`);
+                out.push(`<circle cx="${rx}" cy="${BOT_HY}" r="6.5" fill="${h.punched ? '#10b981' : bg}" stroke="${botHoleColor}" stroke-width="2.6" />`);
+            });
+
+            // ---- 5) แถบสเกลสรุปด้านล่างสุด (ไม่เปลี่ยนจากเดิม เพิ่ม 0.00-3.80) ----
+            const rulerY = 600;
             out.push(`<line x1="${x0}" y1="${rulerY}" x2="${xEnd}" y2="${rulerY}" stroke="${dimColor}" stroke-width="1.5" />`);
             const ticks = [
                 { val: 0, label: '0.00', row: 17 },
-                { val: geo.startInner, label: (geo.startInner).toFixed(2), row: 31 },
-                { val: geo.startInner + geo.leftSteel, label: (geo.startInner + geo.leftSteel).toFixed(2), row: 31 },
-                { val: c1.cumFromZero, label: (c1.cumFromZero).toFixed(2), row: 17 },
-                { val: c2.cumFromZero, label: (c2.cumFromZero).toFixed(2), row: 17 },
-                { val: c3.cumFromZero, label: (c3.cumFromZero).toFixed(2), row: 17 },
-                { val: geo.endInner, label: (geo.endInner).toFixed(2), row: 31 },
-                { val: geo.total, label: (geo.total).toFixed(2), row: 17 }
+                { val: L, label: f2(L), row: 17 },
+                { val: L + G, label: f2(L + G), row: 31 },
+                { val: hookEnd, label: f2(hookEnd), row: 31 },
+                { val: c1.cumFromZero, label: f2(c1.cumFromZero), row: 17 },
+                { val: c2.cumFromZero, label: f2(c2.cumFromZero), row: 17 },
+                { val: c3.cumFromZero, label: f2(c3.cumFromZero), row: 17 },
+                { val: inner, label: f2(inner), row: 31 },
+                { val: total, label: f2(total), row: 17 }
             ];
             ticks.forEach(t => {
                 const tx = toX(t.val);
@@ -1586,11 +1542,6 @@
             svg.innerHTML = out.join('');
         }
 
-        // =========================================================================
-        // 6. FULL-SCREEN HORIZONTAL (LANDSCAPE) MODAL
-        // =========================================================================
-        // ซูมแบบแปลนเต็มจอ (ปุ่ม / พินช์สองนิ้ว / Ctrl+ล้อเมาส์) และเลื่อนดูด้วยการลาก/เลื่อนปกติ
-        const FS_ZOOM = { z: 1, min: 1, max: 4 };
         function fsSetZoom(z) {
             const st = document.getElementById('landscapeBody');
             const oldZ = FS_ZOOM.z;
@@ -1676,7 +1627,7 @@
 
         // รูปที่บันทึก/แชร์/คัดลอก วาดจาก SVG ชุดเดียวกับที่แสดงบนหน้าจอ (โหมดพื้นขาว) เพื่อให้ตรงกันเสมอ
         async function generateBlueprintCanvas(geo) {
-            const W = 1120, H = 560, PAD = 24, HEAD = 96, scaleFactor = 2;
+            const W = 1120, H = 660, PAD = 24, HEAD = 96, scaleFactor = 2;
             const SVG_NS = 'http://www.w3.org/2000/svg';
             let tmp = document.getElementById('bpExportSvg');
             if (!tmp) {
