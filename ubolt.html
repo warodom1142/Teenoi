@@ -750,7 +750,7 @@
             <!-- Manual Centerline Controls -->
             <div class="grid-3" style="margin-top: 12px;">
                 <div class="input-box" style="border-color: rgba(245, 158, 11, 0.45);">
-                    <label class="input-label text-amber">เส้นคั่น 1 (CL1): วัดชนจากจุดเกี่ยว (<span id="lblHookBase">10.00+3.80</span>)</label>
+                    <label class="input-label text-amber">เส้นคั่น 1 (CL1): วัดชนจากปลายเหล็กเกี่ยว (<span id="lblHookBase">17.60</span>)</label>
                     <div class="input-row">
                         <input type="number" id="cl1FromHook" step="0.05" value="3.00" oninput="onCenterlineInput('cl1')" class="input-big amber">
                         <span style="font-weight: 800; color: #64748b; font-size: 0.8rem;">ซม.</span>
@@ -768,7 +768,7 @@
                         <span style="font-weight: 800; color: #64748b; font-size: 0.8rem;">ซม.</span>
                     </div>
                     <div class="input-hint" style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
-                        <span>จากขอบในเหล็กซ้าย: <span id="statC2Rel" style="color: #38bdf8; font-weight: 800;">+39.45</span></span>
+                        <span>จากปลายเหล็กเกี่ยว: <span id="statC2Rel" style="color: #38bdf8; font-weight: 800;">+39.45</span></span>
                         <button type="button" onclick="resetCl2ToMid()" class="btn btn-slate" style="padding: 2px 7px; font-size: 0.68rem;">กึ่งกลาง 1-3</button>
                     </div>
                 </div>
@@ -1043,7 +1043,8 @@
             const innerFrameSpan = roundTo05(Math.max(0, endInner - leftSteel));
 
             const cl1FromHook = roundTo05(appState.cl1FromHook);
-            const c1Cum = roundTo05(startInner + cl1FromHook);
+            const hookEnd = roundTo05(startInner + leftSteel);
+            const c1Cum = roundTo05(hookEnd + cl1FromHook);
 
             const cl3FromRightSteel = roundTo05(appState.cl3FromRightSteel);
             const c3Cum = roundTo05(endInner - cl3FromRightSteel);
@@ -1057,6 +1058,7 @@
                     label: 'เส้นคั่น 1',
                     shortLabel: 'CL1',
                     cumFromZero: c1Cum,
+                    fromHookEnd: roundTo05(c1Cum - hookEnd),
                     fromLeftSteelInner: roundTo05(c1Cum - leftSteel),
                     topPipeInch: appState.top[0].pipeInch || '-',
                     bottomPipeInch: appState.bottom[0].pipeInch || '-'
@@ -1066,6 +1068,7 @@
                     label: 'เส้นคั่น 2',
                     shortLabel: 'CL2',
                     cumFromZero: c2Cum,
+                    fromHookEnd: roundTo05(c2Cum - hookEnd),
                     fromLeftSteelInner: roundTo05(c2Cum - leftSteel),
                     topPipeInch: appState.top[1].pipeInch || '-',
                     bottomPipeInch: appState.bottom[1].pipeInch || '-'
@@ -1113,6 +1116,7 @@
                 hook,
                 rightSteel,
                 startInner,
+                hookEnd,
                 endInner,
                 innerFrameSpan,
                 cl1FromHook,
@@ -1136,15 +1140,15 @@
             document.getElementById('hintTotalEnd2').textContent = geo.total.toFixed(2);
             document.getElementById('innerFrameSpan').value = geo.innerFrameSpan.toFixed(2);
 
-            document.getElementById('lblHookBase').textContent = `${geo.hook.toFixed(2)}+${geo.leftSteel.toFixed(2)}`;
+            document.getElementById('lblHookBase').textContent = geo.hookEnd.toFixed(2);
             document.getElementById('statC1Cum').textContent = `${geo.centers[0].cumFromZero.toFixed(2)} ซม.`;
-            document.getElementById('statC1Formula').textContent = `${geo.hook.toFixed(2)} + ${geo.leftSteel.toFixed(2)} + ${geo.cl1FromHook.toFixed(2)}`;
+            document.getElementById('statC1Formula').textContent = `${geo.hookEnd.toFixed(2)} + ${geo.cl1FromHook.toFixed(2)}`;
 
             const cl2Input = document.getElementById('cl2CumInput');
             if (document.activeElement !== cl2Input) {
                 cl2Input.value = geo.centers[1].cumFromZero.toFixed(2);
             }
-            document.getElementById('statC2Rel').textContent = `+${geo.centers[1].fromLeftSteelInner.toFixed(2)}`;
+            document.getElementById('statC2Rel').textContent = `+${geo.centers[1].fromHookEnd.toFixed(2)}`;
 
             document.getElementById('statC3Cum').textContent = `${geo.centers[2].cumFromZero.toFixed(2)} ซม.`;
             document.getElementById('statC3Formula').textContent = `${geo.endInner.toFixed(2)} - ${geo.cl3FromRightSteel.toFixed(2)}`;
@@ -1543,10 +1547,10 @@
             // 4) เส้นคั่น CL1/CL2/CL3 แต่ละเส้นวัดจากจุดอ้างอิงตามที่กรอกจริง (แยกเป็นแถว ไม่ซ้อนกัน)
             const c1 = geo.centers[0], c2 = geo.centers[1], c3 = geo.centers[2];
             const lanesDef = [
-                { x1: xHook, x2: toX(c1.cumFromZero), y: 86, color: '#f59e0b',
-                  txt: `CL1 · จากเกี่ยว +${(c1.cumFromZero - geo.startInner).toFixed(2)} = ${c1.cumFromZero.toFixed(2)}` },
-                { x1: xLeftSteelEnd, x2: toX(c2.cumFromZero), y: 103, color: '#06b6d4',
-                  txt: `CL2 · จากขอบในเหล็กซ้าย +${c2.fromLeftSteelInner.toFixed(2)} = ${c2.cumFromZero.toFixed(2)}` },
+                { x1: toX(geo.hookEnd), x2: toX(c1.cumFromZero), y: 86, color: '#f59e0b',
+                  txt: `CL1 · จากปลายเหล็กเกี่ยว +${c1.fromHookEnd.toFixed(2)} = ${c1.cumFromZero.toFixed(2)}` },
+                { x1: toX(geo.hookEnd), x2: toX(c2.cumFromZero), y: 103, color: '#06b6d4',
+                  txt: `CL2 · จากปลายเหล็กเกี่ยว +${c2.fromHookEnd.toFixed(2)} = ${c2.cumFromZero.toFixed(2)}` },
                 { x1: toX(c3.cumFromZero), x2: xRightSteelStart, y: 120, color: rightSteelColor,
                   txt: `CL3 · ห่างเหล็กขวา ${geo.cl3FromRightSteel.toFixed(2)} = ${c3.cumFromZero.toFixed(2)}` }
             ];
@@ -1720,7 +1724,7 @@
             ctx.fillStyle = '#e2e8f0';
             ctx.font = 'bold 15px monospace';
             ctx.fillText(
-                `รวม ${f2(geo.total)} | เกี่ยว ${f2(geo.startInner)} | CL1 ${f2(geo.centers[0].cumFromZero)} | CL2 ${f2(geo.centers[1].cumFromZero)} | CL3 ${f2(geo.centers[2].cumFromZero)}`,
+                `รวม ${f2(geo.total)} | ปลายเกี่ยว ${f2(geo.hookEnd)} | CL1 ${f2(geo.centers[0].cumFromZero)} | CL2 ${f2(geo.centers[1].cumFromZero)} | CL3 ${f2(geo.centers[2].cumFromZero)}`,
                 PAD, 74
             );
 
