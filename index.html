@@ -150,6 +150,7 @@ html.dark .hist-plan-cancel{background:repeating-linear-gradient(-45deg,#1e293b 
 .sum-table.sum-fit{min-width:0}
 .split-table th{font-size:13px}
 
+  #uboltFrame.ubolt-fs { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; height: 100dvh !important; min-height: 0 !important; z-index: 9500; border: 0 !important; border-radius: 0 !important; }
 </style>
 </head>
 <body class="bg-slate-100 p-2 pt-4 pb-28 text-slate-800 min-h-screen">
@@ -759,6 +760,13 @@ function openAdjustFromCalc() {
   applyJobToCalculator(0, { target: null });
 }
 function closeBomSheet() { document.getElementById('pageBom').classList.add('hidden'); document.body.style.overflow = ''; }
+
+// เครื่องมือ U-Bolt ขอขยายเต็มจอ (แบบแปลนแนวนอน) -> ขยาย iframe ให้เต็มหน้าจอด้วย
+window.addEventListener('message', e => {
+  const f = document.getElementById('uboltFrame');
+  if (!f || e.source !== f.contentWindow || !e.data || e.data.ubolt !== 'fs') return;
+  f.classList.toggle('ubolt-fs', !!e.data.open);
+});
 
 // รายการตัด: สลับระหว่างรายการตัด กับเครื่องมือมาร์คเจาะ U-Bolt (โหลด iframe ตอนเปิดครั้งแรก)
 function cutSubTab(t) {

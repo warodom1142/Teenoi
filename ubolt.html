@@ -899,6 +899,36 @@
             autoRotate: true
         };
 
+        // ค่าที่กรอก/เลือกทั้งหมดจะถูกจำไว้ในเบราว์เซอร์ (localStorage) และโหลดกลับเมื่อเปิดใหม่
+        const UBOLT_STORE_KEY = 'ubolt_state_v1';
+        const UBOLT_NUM_KEYS = ['totalLength', 'leftSteelThickness', 'leftHookOffset', 'rightSteelThickness', 'cl1FromHook', 'cl3FromRightSteel'];
+
+        function saveAppState() {
+            try { localStorage.setItem(UBOLT_STORE_KEY, JSON.stringify(appState)); } catch (e) { /* เก็บไม่ได้ก็ใช้งานต่อได้ */ }
+        }
+
+        function loadAppState() {
+            let s = null;
+            try { s = JSON.parse(localStorage.getItem(UBOLT_STORE_KEY) || 'null'); } catch (e) { s = null; }
+            if (!s || typeof s !== 'object') return;
+            if (s.displayUnit === 'cm' || s.displayUnit === 'mm') appState.displayUnit = s.displayUnit;
+            UBOLT_NUM_KEYS.forEach(k => { if (typeof s[k] === 'number' && isFinite(s[k])) appState[k] = s[k]; });
+            if (s.cl2ManualCum === null || (typeof s.cl2ManualCum === 'number' && isFinite(s.cl2ManualCum))) appState.cl2ManualCum = s.cl2ManualCum;
+            ['top', 'bottom'].forEach(k => {
+                const ok = Array.isArray(s[k]) && s[k].length === appState[k].length &&
+                    s[k].every(x => x && typeof x.spacingCm === 'number' && typeof x.pipeInch === 'string' && typeof x.punched === 'boolean');
+                if (ok) appState[k] = s[k].map(x => ({ spacingCm: x.spacingCm, pipeInch: x.pipeInch, punched: x.punched }));
+            });
+            UBOLT_NUM_KEYS.forEach(k => { document.getElementById(k).value = appState[k].toFixed(2); });
+            document.getElementById('unitCmBtn').classList.toggle('active', appState.displayUnit === 'cm');
+            document.getElementById('unitMmBtn').classList.toggle('active', appState.displayUnit === 'mm');
+        }
+
+        // แจ้งหน้าหลัก (index.html) ให้ขยาย iframe เต็มจอตอนเปิดแบบแปลนเต็มจอ
+        function notifyFullscreen(open) {
+            try { window.parent.postMessage({ ubolt: 'fs', open: !!open }, '*'); } catch (e) { /* เปิดตรงๆ ไม่มี parent */ }
+        }
+
         let lastGeneratedImageBlob = null;
         let lastGeneratedImageDataUrl = '';
 
@@ -1075,6 +1105,7 @@
         }
 
         function calculateAll() {
+            saveAppState();
             const geo = getGeometryData();
 
             document.getElementById('hintLeftEnd').textContent = geo.leftSteel.toFixed(2);
@@ -1528,12 +1559,14 @@
             landscapeState.open = true;
             const modal = document.getElementById('landscapeModal');
             modal.classList.add('open');
+            notifyFullscreen(true);
             renderLandscapeModalContent();
         }
 
         function closeLandscapeModal() {
             landscapeState.open = false;
             document.getElementById('landscapeModal').classList.remove('open');
+            notifyFullscreen(false);
         }
 
         function togglePortraitRotation() {
@@ -1986,6 +2019,7 @@
         // 9. INIT
         // =========================================================================
         function initApp() {
+            loadAppState();
             renderSpacingInputs();
             calculateAll();
         }
