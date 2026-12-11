@@ -1487,10 +1487,8 @@
                 out.push(`<line x1="${rx}" y1="266" x2="${rx}" y2="278" stroke="${topHoleColor}" stroke-width="1.6" />`);
                 out.push(`<line x1="${lx}" y1="278" x2="${lx}" y2="${TOP_HY - 7}" stroke="${topHoleColor}" stroke-width="1" stroke-dasharray="2,2" />`);
                 out.push(`<line x1="${rx}" y1="278" x2="${rx}" y2="${TOP_HY - 7}" stroke="${topHoleColor}" stroke-width="1" stroke-dasharray="2,2" />`);
-                out.push(`<rect x="${cx - 28}" y="250" width="56" height="18" rx="4" fill="${bg}" />`);
-                out.push(`<text x="${cx}" y="265" fill="${topHoleColor}" font-size="14" font-weight="900" text-anchor="middle" font-family="monospace">${f2(h.cumFromZero)}</text>`);
-                out.push(`<text x="${lx - 6}" y="292" fill="${topHoleColor}" font-size="13" font-weight="900" text-anchor="end" font-family="monospace">${f2(h.leftCum)}</text>`);
-                out.push(`<text x="${rx + 6}" y="292" fill="${topHoleColor}" font-size="13" font-weight="900" text-anchor="start" font-family="monospace">${f2(h.rightCum)}</text>`);
+                out.push(`<text x="${lx}" y="262" fill="${topHoleColor}" font-size="12" font-weight="900" text-anchor="middle" font-family="monospace">${f2(h.leftCum)}</text>`);
+                out.push(`<text x="${rx}" y="262" fill="${topHoleColor}" font-size="12" font-weight="900" text-anchor="middle" font-family="monospace">${f2(h.rightCum)}</text>`);
                 out.push(`<circle cx="${lx}" cy="${TOP_HY}" r="6.5" fill="${h.punched ? '#10b981' : bg}" stroke="${topHoleColor}" stroke-width="2.6" />`);
                 out.push(`<circle cx="${rx}" cy="${TOP_HY}" r="6.5" fill="${h.punched ? '#10b981' : bg}" stroke="${topHoleColor}" stroke-width="2.6" />`);
             });
@@ -1506,10 +1504,8 @@
                 out.push(`<line x1="${lx}" y1="${yLine}" x2="${rx}" y2="${yLine}" stroke="${botHoleColor}" stroke-width="1.6" />`);
                 out.push(`<line x1="${lx}" y1="${yLine - 6}" x2="${lx}" y2="${yLine + 6}" stroke="${botHoleColor}" stroke-width="1.6" />`);
                 out.push(`<line x1="${rx}" y1="${yLine - 6}" x2="${rx}" y2="${yLine + 6}" stroke="${botHoleColor}" stroke-width="1.6" />`);
-                out.push(`<text x="${lx - 6}" y="547" fill="${botHoleColor}" font-size="13" font-weight="900" text-anchor="end" font-family="monospace">${f2(h.leftCum)}</text>`);
-                out.push(`<text x="${rx + 6}" y="547" fill="${botHoleColor}" font-size="13" font-weight="900" text-anchor="start" font-family="monospace">${f2(h.rightCum)}</text>`);
-                out.push(`<rect x="${cx - 28}" y="553" width="56" height="18" rx="4" fill="${bg}" />`);
-                out.push(`<text x="${cx}" y="567" fill="${botHoleColor}" font-size="14" font-weight="900" text-anchor="middle" font-family="monospace">${f2(h.cumFromZero)}</text>`);
+                out.push(`<text x="${lx}" y="550" fill="${botHoleColor}" font-size="12" font-weight="900" text-anchor="middle" font-family="monospace">${f2(h.leftCum)}</text>`);
+                out.push(`<text x="${rx}" y="550" fill="${botHoleColor}" font-size="12" font-weight="900" text-anchor="middle" font-family="monospace">${f2(h.rightCum)}</text>`);
                 out.push(`<rect x="${cx - tw / 2}" y="575" width="${tw}" height="19" rx="6" fill="${lightMode ? '#fef3c7' : '#451a03'}" stroke="${botHoleColor}" stroke-width="1.2" />`);
                 out.push(`<text x="${cx}" y="588" fill="${botHoleColor}" font-size="11" font-weight="800" text-anchor="middle">${tag}</text>`);
                 out.push(`<circle cx="${lx}" cy="${BOT_HY}" r="6.5" fill="${h.punched ? '#10b981' : bg}" stroke="${botHoleColor}" stroke-width="2.6" />`);
