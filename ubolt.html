@@ -1448,10 +1448,11 @@
             });
 
             // เสากลาง: เหล็กซ้าย | เหล็กชิ้นที่ 2 (เกี่ยว) | เหล็กขวา
-            const post = (a, b) => `<rect x="${a}" y="${POST_Y}" width="${b - a}" height="${BEAM_Y - POST_Y}" fill="url(#hatch_${prefix})" stroke="${steelStroke}" stroke-width="2.4" />`;
-            out.push(post(x0, xL));
-            out.push(post(xG1, xHookEnd));
-            out.push(post(xInner, xEnd));
+            const post = (a, b, yEnd) => `<rect x="${a}" y="${POST_Y}" width="${b - a}" height="${yEnd - POST_Y}" fill="url(#hatch_${prefix})" stroke="${steelStroke}" stroke-width="2.4" />`;
+            const POST_BOT = BOT_Y + BAR_H;                             // เสาซ้าย-ขวาลงให้เสมอขอบล่างของเหล็กฉาก BOTTOM
+            out.push(post(x0, xL, POST_BOT));
+            out.push(post(xG1, xHookEnd, BEAM_Y));
+            out.push(post(xInner, xEnd, POST_BOT));
             out.push(steelLabelV((x0 + xL) / 2, `เหล็กกล่อง ${fmt(L)}`));
             out.push(steelLabelV((xInner + xEnd) / 2, `เหล็กกล่อง ${fmt(R)}`));
 
