@@ -1536,6 +1536,7 @@
             svg.innerHTML = out.join('');
         }
 
+        const FS_ZOOM = { z: 1, min: 1, max: 4 };
         function fsSetZoom(z) {
             const st = document.getElementById('landscapeBody');
             const oldZ = FS_ZOOM.z;
