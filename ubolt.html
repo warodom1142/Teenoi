@@ -1575,8 +1575,18 @@
             }, { passive: false });
         })();
 
+        // แจ้งหน้าแม่ (index.html) ให้ซ่อน/แสดงบาร์หัวข้อตอนซูม
+        function notifyParentZoom(open) {
+            try {
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage({ type: 'ubolt-zoom', open: !!open }, '*');
+                }
+            } catch (e) {}
+        }
+
         function openLandscapeModal() {
             landscapeState.open = true;
+            notifyParentZoom(true);
             const modal = document.getElementById('landscapeModal');
             modal.classList.add('open');
             fsSetZoom(1);
@@ -1585,6 +1595,7 @@
 
         function closeLandscapeModal() {
             landscapeState.open = false;
+            notifyParentZoom(false);
             document.getElementById('landscapeModal').classList.remove('open');
         }
 

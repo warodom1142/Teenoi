@@ -427,7 +427,7 @@ html.dark .hist-plan-cancel{background:repeating-linear-gradient(-45deg,#1e293b 
 
 <!-- มาร์คเจาะ U-Bolt: แสดงเต็มจอ -->
 <div id="uboltOverlay" style="position:fixed;inset:0;z-index:9500;background:#fff;display:none;flex-direction:column">
-  <div style="height:44px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#d97706;color:#fff">
+  <div id="uboltBar" style="height:44px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#d97706;color:#fff">
     <span style="font-weight:800;font-size:14px"><i class="fa-solid fa-ruler-combined"></i> มาร์คเจาะ U-Bolt</span>
     <button type="button" onclick="closeUbolt()" style="padding:6px 12px;border-radius:8px;background:rgba(255,255,255,.22);color:#fff;font-weight:800;font-size:14px;border:0"><i class="fa-solid fa-xmark"></i> ปิด</button>
   </div>
@@ -772,7 +772,14 @@ function openUbolt() {
 }
 function closeUbolt() {
   document.getElementById('uboltOverlay').style.display = 'none';
+  document.getElementById('uboltBar').style.display = 'flex';
 }
+// หน้ามาร์คเจาะแจ้งตอนเข้า/ออกโหมดซูม เพื่อซ่อนบาร์หัวข้อ (เหลือแค่แถบควบคุมของหน้านั้น)
+window.addEventListener('message', function (e) {
+  const f = document.getElementById('uboltFrame');
+  if (!f || e.source !== f.contentWindow || !e.data || e.data.type !== 'ubolt-zoom') return;
+  document.getElementById('uboltBar').style.display = e.data.open ? 'none' : 'flex';
+});
 
 function switchTab(tab) {
   if (window.event) { window.event.preventDefault(); window.event.stopPropagation(); }
